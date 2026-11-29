@@ -1,0 +1,59 @@
+# Tool Haven (Django + Tailwind CSS)
+
+Folders: `dj` (settings/urls), `core` (models), `api` (JSON endpoints), `pages` (views + templates), `static`, `utils`.
+
+## Run it (Windows)
+
+```
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+python manage.py makemigrations core
+python manage.py migrate
+python manage.py seed_products
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000/  and the admin at http://127.0.0.1:8000/admin/
+
+## Admin panel (staff only)
+
+Log in with the superuser you made. Staff go straight to the dashboard at `/manage/`.
+To make another admin: open `/admin/`, edit the user, tick "Staff status".
+
+- Dashboard: new orders, pending orders, sales, unread messages, stock watch (low stock and out of stock)
+- Orders: list with filters, order detail, change status (cancel puts items back in stock)
+- Products: add, edit, delete, upload pictures, quick stock edit, hide from shop
+- Messages: read what the Contact form received
+- Page content: edit text and images for Home, About, Contact, and the shop name and logo
+- New order alert: red badge on Orders and a pop-up within 20 seconds while you are on any admin page
+- Low stock limit is 5. Change `LOW_STOCK_THRESHOLD` in `.env`
+
+## What works
+
+- Separate pages: Home (/), About (/about/), Products (/products/), Contact (/contact/), plus Cart, Log in, Sign up
+- Navbar highlights the current page, mobile menu, cart badge
+- Contact form -> POST /api/contact/ -> saved as Contact Messages in admin
+- Products page with search, Add to cart (session cart, stock checked)
+- Cart page: + / - / remove, total, then Checkout (saves an order and lowers stock)
+- Sign up, Log in, Log out (Django auth)
+- Address / phone / email come from `.env`
+
+## API
+
+| Method | URL | Body |
+|---|---|---|
+| POST | /api/contact/ | name, email, phone?, message |
+| GET | /api/products/?q= | |
+| POST | /api/cart/add/ | product_id, quantity? |
+| POST | /api/cart/update/ | product_id, quantity (0 removes) |
+| POST | /api/cart/remove/ | product_id |
+
+## Notes
+
+- Tailwind loads from the CDN so no Node needed. For production, build Tailwind with its CLI.
+- Photos in static/img were cropped from the design. Swap them for real photos.
+- Checkout has no online payment. The shop contacts the buyer to confirm payment and delivery.
+- Uploaded pictures are saved in the `media/` folder.

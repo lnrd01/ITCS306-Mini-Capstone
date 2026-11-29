@@ -1,0 +1,148 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <link rel="icon" href="{{ site_logo }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind via CDN keeps setup simple. For production, switch to the Tailwind CLI build. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            haven: {
+              navy: '#34495e',
+              steel: '#4c7eb2',
+              blue: '#3a91eb',
+              sky: '#7db5f0',
+              mist: '#a5c2e1',
+              slate: '#7f95ac',
+              fog: '#d9d9d9',
+            },
+          },
+          fontFamily: { sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-white font-sans text-neutral-900 antialiased">
+
+  {% block header %}
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 bg-haven-navy text-white">
+    <nav class="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-6 lg:h-24 lg:px-8">
+      <a href="{% url 'home' %}" class="flex items-center gap-3">
+        <img src="{{ site_logo }}" alt="" class="h-10 w-10 rounded-lg object-cover">
+        <span class="text-xl font-semibold">{{ site_name }}</span>
+      </a>
+
+      {% with current=request.resolver_match.url_name %}
+      <ul class="hidden items-center gap-8 text-2xl font-semibold md:flex">
+        <li><a class="hover:text-haven-sky {% if current == 'home' %}text-haven-sky underline underline-offset-8{% endif %}" href="{% url 'home' %}">Home</a></li>
+        <li><a class="hover:text-haven-sky {% if current == 'about' %}text-haven-sky underline underline-offset-8{% endif %}" href="{% url 'about' %}">About</a></li>
+        <li><a class="hover:text-haven-sky {% if current == 'products' %}text-haven-sky underline underline-offset-8{% endif %}" href="{% url 'products' %}">Products</a></li>
+        <li><a class="hover:text-haven-sky {% if current == 'contact' %}text-haven-sky underline underline-offset-8{% endif %}" href="{% url 'contact' %}">Contact</a></li>
+      </ul>
+      {% endwith %}
+
+      <div class="flex items-center gap-4">
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}
+            <a href="{% url 'manage_dashboard' %}" class="relative hidden rounded-lg bg-haven-blue px-5 py-1.5 text-lg font-semibold text-white hover:bg-haven-steel sm:block">
+              Dashboard
+              {% if new_order_count %}<span class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold">{{ new_order_count }}</span>{% endif %}
+            </a>
+          {% endif %}
+          <form method="post" action="{% url 'logout' %}" class="hidden sm:block">
+            {% csrf_token %}
+            <button class="rounded-lg bg-haven-fog px-5 py-1.5 text-lg font-semibold text-haven-navy hover:bg-white">Log out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}" class="hidden rounded-lg bg-haven-fog px-5 py-1.5 text-lg font-semibold text-haven-navy hover:bg-white sm:block">Log in</a>
+        {% endif %}
+
+        <a href="{% url 'cart' %}" class="relative" aria-label="Cart">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>
+          <span id="cart-count" class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-haven-blue px-1 text-xs font-bold {% if cart_count == 0 %}hidden{% endif %}">{{ cart_count }}</span>
+        </a>
+
+        <button id="menu-toggle" class="md:hidden" aria-label="Open menu" aria-expanded="false">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="hidden border-t border-white/20 px-6 pb-5 md:hidden">
+      <ul class="flex flex-col gap-4 py-4 text-xl font-semibold">
+        <li><a href="{% url 'home' %}">Home</a></li>
+        <li><a href="{% url 'about' %}">About</a></li>
+        <li><a href="{% url 'products' %}">Products</a></li>
+        <li><a href="{% url 'contact' %}">Contact</a></li>
+        {% if user.is_staff %}<li><a href="{% url 'manage_dashboard' %}">Dashboard</a></li>{% endif %}
+        <li>
+          {% if user.is_authenticated %}
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="font-semibold">Log out</button></form>
+          {% else %}
+            <a href="{% url 'login' %}">Log in</a>
+          {% endif %}
+        </li>
+      </ul>
+    </div>
+  </header>
+  {% endblock %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+  <!-- Footer -->
+  <footer class="bg-haven-steel text-white">
+    <div class="mx-auto grid max-w-[1440px] gap-10 px-6 py-12 md:grid-cols-[1.2fr_2fr] lg:px-16">
+      <div class="flex items-center gap-4 md:border-r md:border-white/60">
+        <img src="{{ site_logo }}" alt="" class="h-16 w-16 rounded-xl object-cover">
+        <span class="text-3xl font-semibold">{{ site_name }}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-8 sm:grid-cols-3">
+        <div>
+          <h3 class="text-2xl font-semibold">Pages</h3>
+          <ul class="mt-4 space-y-2 text-lg">
+            <li><a class="hover:underline" href="{% url 'home' %}">Home</a></li>
+            <li><a class="hover:underline" href="{% url 'about' %}">About</a></li>
+            <li><a class="hover:underline" href="{% url 'products' %}">Products</a></li>
+            <li><a class="hover:underline" href="{% url 'contact' %}">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-2xl font-semibold">Follow us</h3>
+          <ul class="mt-4 space-y-2 text-lg">
+            <li><a class="hover:underline" href="#">Tiktok</a></li>
+            <li><a class="hover:underline" href="#">Twitter</a></li>
+            <li><a class="hover:underline" href="#">Facebook</a></li>
+            <li><a class="hover:underline" href="#">LinkedIn</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-2xl font-semibold">Legal</h3>
+          <ul class="mt-4 space-y-2 text-lg">
+            <li><a class="hover:underline" href="#">Privacy Policy</a></li>
+            <li><a class="hover:underline" href="#">Terms &amp; Conditions</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  {% block scripts %}<script src="{% static 'js/app.js' %}"></script>{% endblock %}
+</body>
+</html>

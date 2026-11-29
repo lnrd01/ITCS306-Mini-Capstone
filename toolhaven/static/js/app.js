@@ -1,0 +1,164 @@
+(function () {
+  const csrfToken = () => document.querySelector('meta[name="csrf-token"]').content;
+
+  async function postJSON(url, data) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+      body: JSON.stringify(data),
+    });
+    let body = {};
+    try { body = await res.json(); } catch (e) { /* no JSON body */ }
+    if (res.status === 401) {
+      // Not logged in: go to the login page, then come back here.
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.href = (body.login_url || '/login/') + '?next=' + next;
+    }
+    return { ok: res.ok && body.ok !== false, body };
+  }
+
+  function toast(message, isError) {
+    const el = document.createElement('div');
+    el.setAttribute('role', 'status');
+    el.className =
+      'fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg px-5 py-3 text-white shadow-lg ' +
+      (isError ? 'bg-red-600' : 'bg-haven-navy');
+    el.textContent = message;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  function setCartCount(n) {
+    const badge = document.getElementById('cart-count');
+    if (!badge) return;
+    badge.textContent = n;
+    badge.classList.toggle('hidden', n === 0);
+  }
+
+  // Mobile menu
+  const menuToggle = document.getElementById('menu-toggle');
+  const mobileMenu = document.getElementById('mobile-menu');
+  if (menuToggle && mobileMenu) {
+    menuToggle.addEventListener('click', () => {
+      const open = mobileMenu.classList.toggle('hidden') === false;
+      menuToggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  // Add to cart (products page)
+  document.querySelectorAll('[data-add-to-cart]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const { ok, body } = await postJSON('/api/cart/add/', {
+        product_id: btn.dataset.addToCart,
+        quantity: 1,
+      });
+      if (ok) setCartCount(body.count);
+      toast(body.message || 'Something went wrong. Try again.', !ok);
+      btn.disabled = false;
+    });
+  });
+
+  // Cart page controls
+  document.querySelectorAll('[data-cart-row]').forEach((row) => {
+    row.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-cart-action]');
+      if (!button) return;
+      const current = parseInt(row.dataset.quantity, 10);
+      const action = button.dataset.cartAction;
+      const quantity = action === 'inc' ? current + 1 : action === 'dec' ? current - 1 : 0;
+      const { ok, body } = await postJSON('/api/cart/update/', {
+        product_id: row.dataset.productId,
+        quantity: quantity,
+      });
+      if (ok) {
+        window.location.reload();
+      } else {
+        toast(body.message || 'Could not update your cart.', true);
+      }
+    });
+  });
+
+  // Contact form
+  const form = document.getElementById('contact-form');
+  if (form) {
+    const status = document.getElementById('contact-status');
+    const submit = document.getElementById('contact-submit');
+
+    const showStatus = (message, isError) => {
+      status.textContent = message;
+      status.className =
+        'mt-4 rounded-lg px-4 py-3 text-sm ' +
+        (isError ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700');
+    };
+
+    const clearErrors = () => {
+      status.className = 'mt-4 hidden rounded-lg px-4 py-3 text-sm';
+      form.querySelectorAll('[data-error]').forEach((p) => {
+        p.textContent = '';
+        p.classList.add('hidden');
+      });
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearErrors();
+      submit.disabled = true;
+      submit.textContent = 'Sending...';
+
+      const { ok, body } = await postJSON('/api/contact/', Object.fromEntries(new FormData(form)));
+
+      if (ok) {
+        form.reset();
+        showStatus(body.message, false);
+      } else {
+        showStatus(body.message || 'Could not send your message. Try again.', true);
+        Object.entries(body.errors || {}).forEach(([field, message]) => {
+          const p = form.querySelector('[data-error="' + field + '"]');
+          if (p) {
+            p.textContent = message;
+            p.classList.remove('hidden');
+          }
+        });
+      }
+      submit.disabled = false;
+      submit.textContent = 'Submit';
+    });
+  }
+
+  // Checkout form
+  const checkoutForm = document.getElementById('checkout-form');
+  if (checkoutForm) {
+    const status = document.getElementById('checkout-status');
+    const button = document.getElementById('checkout-submit');
+
+    checkoutForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.classList.add('hidden');
+      checkoutForm.querySelectorAll('[data-error]').forEach((p) => {
+        p.textContent = '';
+        p.classList.add('hidden');
+      });
+      button.disabled = true;
+      button.textContent = 'Placing order...';
+
+      const { ok, body } = await postJSON('/api/checkout/', Object.fromEntries(new FormData(checkoutForm)));
+
+      if (ok) {
+        window.location.href = body.redirect;
+        return;
+      }
+      status.textContent = body.message || 'Could not place your order. Try again.';
+      status.classList.remove('hidden');
+      Object.entries(body.errors || {}).forEach(([field, message]) => {
+        const p = checkoutForm.querySelector('[data-error="' + field + '"]');
+        if (p) {
+          p.textContent = message;
+          p.classList.remove('hidden');
+        }
+      });
+      button.disabled = false;
+      button.textContent = 'Place order';
+    });
+  }
+})();

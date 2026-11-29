@@ -1,0 +1,63 @@
+{% extends "public/base.html" %}
+{% block title %}Checkout | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="mx-auto grid max-w-5xl gap-10 px-6 py-12 md:grid-cols-[1.2fr_1fr]">
+  <div>
+    <h1 class="text-5xl font-bold text-haven-navy">Checkout</h1>
+    <p class="mt-2 text-neutral-600">Tell us where to deliver. We will contact you to confirm payment and delivery.</p>
+
+    <div id="checkout-status" class="mt-4 hidden rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"></div>
+
+    <form id="checkout-form" class="mt-6 space-y-4" novalidate>
+      <div>
+        <label for="name" class="text-sm font-semibold text-haven-navy">Full name</label>
+        <input id="name" name="name" type="text" maxlength="100" value="{{ initial.name }}" autocomplete="name"
+               class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-haven-blue">
+        <p data-error="name" class="mt-1 hidden text-sm text-red-600"></p>
+      </div>
+      <div>
+        <label for="email" class="text-sm font-semibold text-haven-navy">Email address</label>
+        <input id="email" name="email" type="email" value="{{ initial.email }}" autocomplete="email"
+               class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-haven-blue">
+        <p data-error="email" class="mt-1 hidden text-sm text-red-600"></p>
+      </div>
+      <div>
+        <label for="phone" class="text-sm font-semibold text-haven-navy">Phone number</label>
+        <input id="phone" name="phone" type="tel" placeholder="09XX - XXX - XXXX" autocomplete="tel"
+               class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-haven-blue">
+        <p data-error="phone" class="mt-1 hidden text-sm text-red-600"></p>
+      </div>
+      <div>
+        <label for="address" class="text-sm font-semibold text-haven-navy">Delivery address</label>
+        <textarea id="address" name="address" rows="3" autocomplete="street-address"
+                  class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-haven-blue"></textarea>
+        <p data-error="address" class="mt-1 hidden text-sm text-red-600"></p>
+      </div>
+      <div>
+        <label for="notes" class="text-sm font-semibold text-haven-navy">Notes <span class="font-normal">(optional)</span></label>
+        <textarea id="notes" name="notes" rows="2" maxlength="1000"
+                  class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-haven-blue"></textarea>
+        <p data-error="notes" class="mt-1 hidden text-sm text-red-600"></p>
+      </div>
+      <button id="checkout-submit" type="submit" class="w-full rounded-lg bg-haven-navy py-3 text-xl font-semibold text-white hover:bg-haven-steel disabled:opacity-60">Place order</button>
+    </form>
+  </div>
+
+  <aside class="h-fit rounded-2xl border border-haven-navy/30 p-6">
+    <h2 class="text-2xl font-semibold text-haven-navy">Order summary</h2>
+    <ul class="mt-4 divide-y divide-haven-navy/15">
+      {% for row in rows %}
+        <li class="flex justify-between gap-4 py-3">
+          <span>{{ row.quantity }} × {{ row.product.name }}</span>
+          <span class="font-semibold">₱{{ row.subtotal|floatformat:"2g" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="mt-4 flex justify-between border-t border-haven-navy/30 pt-4 text-xl font-bold">
+      <span>Total</span><span>₱{{ total|floatformat:"2g" }}</span>
+    </div>
+    <a href="{% url 'cart' %}" class="mt-4 inline-block text-sm font-semibold text-haven-steel hover:underline">Edit cart</a>
+  </aside>
+</section>
+{% endblock %}

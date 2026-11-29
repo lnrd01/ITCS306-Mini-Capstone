@@ -1,0 +1,22 @@
+{% extends "public/base.html" %}
+{% block title %}Sign up | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-r from-haven-mist to-[#8097af] px-6 py-16">
+  <div class="mx-auto max-w-md rounded-[2rem] bg-white p-8 shadow-lg">
+    <h1 class="text-4xl font-bold text-haven-navy">Create account</h1>
+    <form method="post" class="mt-6 space-y-4">
+      {% csrf_token %}
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}" class="text-sm font-semibold text-haven-navy">{{ field.label }}</label>
+          <div class="mt-1">{{ field }}</div>
+          {% for error in field.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="w-full rounded-lg bg-haven-navy py-3 text-xl font-semibold text-white hover:bg-haven-steel">Sign up</button>
+    </form>
+    <p class="mt-5 text-center text-sm">Already have an account? <a href="{% url 'login' %}" class="font-semibold text-haven-steel hover:underline">Log in</a></p>
+  </div>
+</section>
+{% endblock %}

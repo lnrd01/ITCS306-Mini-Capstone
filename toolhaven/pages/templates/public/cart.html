@@ -1,0 +1,40 @@
+{% extends "public/base.html" %}
+{% block title %}Your cart | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-4xl px-6 py-12">
+  <h1 class="text-5xl font-bold text-haven-navy">Your cart</h1>
+
+  {% if rows %}
+    <ul class="mt-8 divide-y divide-haven-navy/20 rounded-2xl border border-haven-navy/30">
+      {% for row in rows %}
+        <li class="flex flex-wrap items-center gap-4 p-5" data-cart-row data-product-id="{{ row.product.pk }}" data-quantity="{{ row.quantity }}">
+          <div class="min-w-0 flex-1">
+            <p class="text-xl font-semibold text-haven-navy">{{ row.product.name }}</p>
+            <p class="text-neutral-600">₱{{ row.product.price|floatformat:"2g" }} each</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-cart-action="dec" class="h-9 w-9 rounded-lg bg-haven-fog text-xl font-bold hover:bg-haven-mist" aria-label="Decrease quantity">−</button>
+            <span class="w-8 text-center text-lg font-semibold">{{ row.quantity }}</span>
+            <button type="button" data-cart-action="inc" class="h-9 w-9 rounded-lg bg-haven-fog text-xl font-bold hover:bg-haven-mist" aria-label="Increase quantity">+</button>
+          </div>
+          <p class="w-28 text-right text-xl font-bold">₱{{ row.subtotal|floatformat:"2g" }}</p>
+          <button type="button" data-cart-action="remove" class="text-sm font-semibold text-red-600 hover:underline">Remove</button>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <div class="mt-6 flex items-center justify-between rounded-2xl bg-haven-navy px-6 py-5 text-white">
+      <span class="text-xl">Total</span>
+      <span class="text-3xl font-bold">₱{{ total|floatformat:"2g" }}</span>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <a href="{% url 'products' %}" class="font-semibold text-haven-steel hover:underline">Keep shopping</a>
+      <a href="{% url 'checkout' %}" class="rounded-lg bg-haven-blue px-10 py-3 text-xl font-semibold text-white hover:bg-haven-steel">Checkout</a>
+    </div>
+  {% else %}
+    <p class="mt-8 text-lg text-neutral-600">Your cart is empty.</p>
+    <a href="{% url 'products' %}" class="mt-4 inline-block rounded-lg bg-haven-navy px-8 py-3 text-xl font-semibold text-white hover:bg-haven-steel">Shop now</a>
+  {% endif %}
+</section>
+{% endblock %}

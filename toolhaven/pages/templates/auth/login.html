@@ -1,0 +1,28 @@
+{% extends "public/base.html" %}
+{% block title %}Log in | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-r from-haven-mist to-[#8097af] px-6 py-16">
+  <div class="mx-auto max-w-md rounded-[2rem] bg-white p-8 shadow-lg">
+    <h1 class="text-4xl font-bold text-haven-navy">Log in</h1>
+    {% if next %}<p class="mt-2 text-sm text-neutral-600">Please log in to continue.</p>{% endif %}
+    <form method="post" class="mt-6 space-y-4">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ form.non_field_errors.0 }}</p>
+      {% endif %}
+      <div>
+        <label for="{{ form.username.id_for_label }}" class="text-sm font-semibold text-haven-navy">Username</label>
+        <div class="mt-1">{{ form.username }}</div>
+      </div>
+      <div>
+        <label for="{{ form.password.id_for_label }}" class="text-sm font-semibold text-haven-navy">Password</label>
+        <div class="mt-1">{{ form.password }}</div>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="w-full rounded-lg bg-haven-navy py-3 text-xl font-semibold text-white hover:bg-haven-steel">Log in</button>
+    </form>
+    <p class="mt-5 text-center text-sm">No account yet? <a href="{% url 'signup' %}" class="font-semibold text-haven-steel hover:underline">Sign up</a></p>
+  </div>
+</section>
+{% endblock %}

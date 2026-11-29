@@ -1,0 +1,27 @@
+{% extends "public/base.html" %}
+{% block title %}Order placed | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-2xl px-6 py-16 text-center">
+  <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">✓</div>
+  <h1 class="mt-6 text-5xl font-bold text-haven-navy">Thank you!</h1>
+  <p class="mt-3 text-lg">Your order <strong>{{ order.number }}</strong> was placed. We will contact you at {{ order.phone }} to confirm.</p>
+
+  <div class="mt-8 rounded-2xl border border-haven-navy/30 p-6 text-left">
+    <ul class="divide-y divide-haven-navy/15">
+      {% for item in order.items.all %}
+        <li class="flex justify-between gap-4 py-2">
+          <span>{{ item.quantity }} × {{ item.product_name }}</span>
+          <span class="font-semibold">₱{{ item.subtotal|floatformat:"2g" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="mt-3 flex justify-between border-t border-haven-navy/30 pt-3 text-xl font-bold">
+      <span>Total</span><span>₱{{ order.total|floatformat:"2g" }}</span>
+    </div>
+    <p class="mt-4 text-sm text-neutral-600"><strong>Deliver to:</strong> {{ order.customer_name }}, {{ order.address }}</p>
+  </div>
+
+  <a href="{% url 'products' %}" class="mt-8 inline-block rounded-lg bg-haven-navy px-10 py-3 text-xl font-semibold text-white hover:bg-haven-steel">Keep shopping</a>
+</section>
+{% endblock %}

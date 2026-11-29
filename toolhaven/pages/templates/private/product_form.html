@@ -1,0 +1,59 @@
+{% extends "private/manage_base.html" %}
+{% block manage_title %}{% if product %}Edit product{% else %}Add product{% endif %}{% endblock %}
+
+{% block manage %}
+<a href="{% url 'manage_products' %}" class="text-sm font-semibold text-haven-steel hover:underline">← Back to products</a>
+<h1 class="mt-2 text-4xl font-bold text-haven-navy">{% if product %}Edit {{ product.name }}{% else %}Add product{% endif %}</h1>
+
+<form method="post" enctype="multipart/form-data" class="mt-6 max-w-2xl space-y-5">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ form.non_field_errors.0 }}</p>{% endif %}
+
+  <div>
+    <label for="{{ form.name.id_for_label }}" class="text-sm font-semibold text-haven-navy">Name</label>
+    <div class="mt-1">{{ form.name }}</div>
+    {% for e in form.name.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+  </div>
+  <div>
+    <label for="{{ form.description.id_for_label }}" class="text-sm font-semibold text-haven-navy">Description</label>
+    <div class="mt-1">{{ form.description }}</div>
+    {% for e in form.description.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+  </div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <label for="{{ form.price.id_for_label }}" class="text-sm font-semibold text-haven-navy">Price (₱)</label>
+      <div class="mt-1">{{ form.price }}</div>
+      {% for e in form.price.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+    </div>
+    <div>
+      <label for="{{ form.stock.id_for_label }}" class="text-sm font-semibold text-haven-navy">Stock</label>
+      <div class="mt-1">{{ form.stock }}</div>
+      {% for e in form.stock.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+    </div>
+  </div>
+
+  <div>
+    <label for="{{ form.image.id_for_label }}" class="text-sm font-semibold text-haven-navy">Picture</label>
+    <div class="mt-2 flex items-center gap-4">
+      <div class="h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-haven-fog">
+        <img id="image-preview" src="{% if product and product.photo_url %}{{ product.photo_url }}{% endif %}" alt="" class="h-full w-full object-cover {% if not product or not product.photo_url %}hidden{% endif %}">
+      </div>
+      <div class="min-w-0">
+        {{ form.image }}
+        <p class="mt-1 text-xs text-neutral-500">JPG or PNG. Pick a new file to replace the current picture.</p>
+      </div>
+    </div>
+    {% for e in form.image.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+  </div>
+
+  <label class="flex items-center gap-3">
+    {{ form.is_active }}
+    <span class="font-semibold text-haven-navy">Show in the shop</span>
+  </label>
+
+  <div class="flex gap-3">
+    <button class="rounded-lg bg-haven-navy px-8 py-3 text-lg font-semibold text-white hover:bg-haven-steel">Save product</button>
+    <a href="{% url 'manage_products' %}" class="rounded-lg bg-haven-fog px-8 py-3 text-lg font-semibold text-haven-navy hover:bg-haven-mist">Cancel</a>
+  </div>
+</form>
+{% endblock %}

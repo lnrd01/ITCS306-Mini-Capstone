@@ -1,0 +1,50 @@
+{% extends "private/manage_base.html" %}
+{% block manage_title %}Order {{ order.number }}{% endblock %}
+
+{% block manage %}
+<a href="{% url 'manage_orders' %}" class="text-sm font-semibold text-haven-steel hover:underline">← Back to orders</a>
+<h1 class="mt-2 text-4xl font-bold text-haven-navy">Order {{ order.number }}</h1>
+<p class="text-neutral-600">Placed {{ order.created_at|date:"F j, Y, g:i A" }}</p>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <div class="rounded-2xl border border-haven-navy/30 p-5">
+    <h2 class="text-xl font-semibold text-haven-navy">Customer</h2>
+    <dl class="mt-3 space-y-2">
+      <div><dt class="text-sm text-neutral-500">Name</dt><dd class="font-semibold">{{ order.customer_name }}{% if order.user %} <span class="text-sm font-normal text-neutral-500">(account: {{ order.user.get_username }})</span>{% endif %}</dd></div>
+      <div><dt class="text-sm text-neutral-500">Email</dt><dd><a class="text-haven-steel hover:underline" href="mailto:{{ order.email }}">{{ order.email }}</a></dd></div>
+      <div><dt class="text-sm text-neutral-500">Phone</dt><dd><a class="text-haven-steel hover:underline" href="tel:{{ order.phone }}">{{ order.phone }}</a></dd></div>
+      <div><dt class="text-sm text-neutral-500">Delivery address</dt><dd class="whitespace-pre-line">{{ order.address }}</dd></div>
+      {% if order.notes %}<div><dt class="text-sm text-neutral-500">Notes</dt><dd class="whitespace-pre-line">{{ order.notes }}</dd></div>{% endif %}
+    </dl>
+  </div>
+
+  <div class="rounded-2xl border border-haven-navy/30 p-5">
+    <h2 class="text-xl font-semibold text-haven-navy">Status</h2>
+    <p class="mt-2">Now: <span class="font-bold uppercase text-haven-steel">{{ order.get_status_display }}</span></p>
+    {% if order.status == 'cancelled' %}
+      <p class="mt-3 text-sm text-neutral-600">This order was cancelled and its items were returned to stock.</p>
+    {% else %}
+      <form method="post" class="mt-3 flex flex-wrap items-center gap-3">
+        {% csrf_token %}
+        <select name="status" class="rounded-xl border border-haven-navy bg-[#d9d9de] px-4 py-2">
+          {% for value, label in statuses %}<option value="{{ value }}" {% if value == order.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="rounded-lg bg-haven-navy px-6 py-2 font-semibold text-white hover:bg-haven-steel">Update</button>
+      </form>
+      <p class="mt-3 text-xs text-neutral-500">Cancelling returns the items to stock and cannot be undone.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="mt-6 overflow-x-auto rounded-2xl border border-haven-navy/30">
+  <table class="w-full min-w-[480px] text-left">
+    <thead class="bg-haven-navy text-white"><tr><th class="p-3">Item</th><th class="p-3">Price</th><th class="p-3">Qty</th><th class="p-3 text-right">Subtotal</th></tr></thead>
+    <tbody class="divide-y divide-haven-navy/15">
+      {% for item in order.items.all %}
+        <tr><td class="p-3 font-semibold">{{ item.product_name }}</td><td class="p-3">₱{{ item.unit_price|floatformat:"2g" }}</td><td class="p-3">{{ item.quantity }}</td><td class="p-3 text-right">₱{{ item.subtotal|floatformat:"2g" }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr class="bg-haven-fog/60"><td colspan="3" class="p-3 text-right font-semibold">Total</td><td class="p-3 text-right text-xl font-bold">₱{{ order.total|floatformat:"2g" }}</td></tr></tfoot>
+  </table>
+</div>
+{% endblock %}

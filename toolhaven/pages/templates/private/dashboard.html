@@ -1,0 +1,80 @@
+{% extends "private/manage_base.html" %}
+{% block manage_title %}Dashboard{% endblock %}
+
+{% block manage %}
+<h1 class="text-4xl font-bold text-haven-navy">Dashboard</h1>
+
+{% if stats.new_orders %}
+  <a href="{% url 'manage_orders' %}" class="mt-4 flex items-center justify-between rounded-xl bg-red-50 px-5 py-4 text-red-700 hover:bg-red-100">
+    <span class="font-semibold">You have {{ stats.new_orders }} new order{{ stats.new_orders|pluralize }}.</span>
+    <span class="text-sm underline">View orders</span>
+  </a>
+{% endif %}
+
+<div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <div class="rounded-xl bg-haven-navy p-5 text-white"><p class="text-sm text-haven-mist">New orders</p><p class="mt-1 text-4xl font-bold">{{ stats.new_orders }}</p></div>
+  <div class="rounded-xl bg-haven-steel p-5 text-white"><p class="text-sm text-haven-fog">Pending orders</p><p class="mt-1 text-4xl font-bold">{{ stats.pending }}</p></div>
+  <div class="rounded-xl bg-haven-blue p-5 text-white"><p class="text-sm text-white/80">Sales (not cancelled)</p><p class="mt-1 text-3xl font-bold">₱{{ stats.revenue|floatformat:"2g" }}</p></div>
+  <div class="rounded-xl bg-haven-sky p-5 text-haven-navy"><p class="text-sm">Unread messages</p><p class="mt-1 text-4xl font-bold">{{ stats.unread_messages }}</p></div>
+  <div class="rounded-xl border border-haven-navy/30 p-5"><p class="text-sm text-neutral-600">Active products</p><p class="mt-1 text-4xl font-bold text-haven-navy">{{ stats.products }}</p></div>
+  <div class="rounded-xl border border-amber-400 bg-amber-50 p-5"><p class="text-sm text-amber-800">Low stock (≤ {{ threshold }})</p><p class="mt-1 text-4xl font-bold text-amber-700">{{ stats.low_stock }}</p></div>
+  <div class="rounded-xl border border-red-300 bg-red-50 p-5"><p class="text-sm text-red-700">Out of stock</p><p class="mt-1 text-4xl font-bold text-red-700">{{ stats.out_of_stock }}</p></div>
+  <a href="{% url 'manage_product_new' %}" class="flex items-center justify-center rounded-xl border-2 border-dashed border-haven-steel p-5 text-lg font-semibold text-haven-steel hover:bg-haven-mist/30">+ Add product</a>
+</div>
+
+<div class="mt-8 grid gap-6 xl:grid-cols-2">
+  <div class="rounded-2xl border border-haven-navy/30 p-5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-2xl font-semibold text-haven-navy">Stock watch</h2>
+      <a href="{% url 'manage_products' %}" class="text-sm font-semibold text-haven-steel hover:underline">All products</a>
+    </div>
+    <p class="text-sm text-neutral-500">Lowest stock first. Change a number and press Save.</p>
+    <ul class="mt-4 space-y-4">
+      {% for p in stock_watch %}
+        <li>
+          <div class="flex items-center justify-between gap-3">
+            <span class="min-w-0 truncate font-semibold">{{ p.name }}</span>
+            <form data-stock-form data-product-id="{{ p.pk }}" class="flex shrink-0 items-center gap-2">
+              <input type="number" min="0" value="{{ p.stock }}" aria-label="Stock for {{ p.name }}" class="w-20 rounded-lg border border-haven-navy bg-[#d9d9de] px-2 py-1 text-center">
+              <button class="rounded-lg bg-haven-navy px-3 py-1 text-sm font-semibold text-white hover:bg-haven-steel">Save</button>
+            </form>
+          </div>
+          <div class="mt-1 h-2 overflow-hidden rounded-full bg-haven-fog">
+            <div class="h-full rounded-full {% if p.stock == 0 %}bg-red-500{% elif p.is_low_stock %}bg-amber-500{% else %}bg-haven-blue{% endif %}" style="width: {{ p.bar }}%"></div>
+          </div>
+          {% if p.stock == 0 %}<p class="mt-1 text-xs font-semibold text-red-600">Out of stock</p>
+          {% elif p.is_low_stock %}<p class="mt-1 text-xs font-semibold text-amber-700">Low stock</p>{% endif %}
+        </li>
+      {% empty %}
+        <li class="text-neutral-500">No products yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="rounded-2xl border border-haven-navy/30 p-5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-2xl font-semibold text-haven-navy">Recent orders</h2>
+      <a href="{% url 'manage_orders' %}" class="text-sm font-semibold text-haven-steel hover:underline">All orders</a>
+    </div>
+    <ul class="mt-4 divide-y divide-haven-navy/15">
+      {% for o in recent_orders %}
+        <li>
+          <a href="{% url 'manage_order' o.pk %}" class="flex items-center justify-between gap-3 py-3 hover:bg-haven-fog/40">
+            <span class="min-w-0">
+              <span class="font-semibold">{{ o.number }}</span>
+              {% if not o.is_seen %}<span class="ml-1 rounded-full bg-red-500 px-2 text-xs font-bold text-white">New</span>{% endif %}
+              <span class="block truncate text-sm text-neutral-600">{{ o.customer_name }} · {{ o.created_at|date:"M j, g:i A" }}</span>
+            </span>
+            <span class="text-right">
+              <span class="block font-bold">₱{{ o.total|floatformat:"2g" }}</span>
+              <span class="text-xs font-semibold uppercase text-haven-steel">{{ o.get_status_display }}</span>
+            </span>
+          </a>
+        </li>
+      {% empty %}
+        <li class="py-3 text-neutral-500">No orders yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

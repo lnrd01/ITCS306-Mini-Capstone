@@ -5,39 +5,91 @@
 <div class="flex flex-wrap items-end justify-between gap-4">
   <h1 class="text-4xl font-bold text-haven-navy">Orders</h1>
   {% if new_order_count %}
-    <form method="post" action="{% url 'manage_orders_seen' %}">{% csrf_token %}
-      <button class="rounded-lg bg-haven-fog px-4 py-2 font-semibold text-haven-navy hover:bg-haven-mist">Mark all as seen</button>
+    <form method="post" action="{% url 'manage_orders_seen' %}">
+      {% csrf_token %}
+      <button class="rounded-lg bg-haven-fog px-4 py-2 font-semibold text-haven-navy hover:bg-haven-mist">
+        Mark all as seen
+      </button>
     </form>
   {% endif %}
 </div>
 
 <div class="mt-4 flex flex-wrap gap-2">
-  <a href="{% url 'manage_orders' %}" class="rounded-full px-4 py-1.5 text-sm font-semibold {% if not status %}bg-haven-navy text-white{% else %}bg-haven-fog text-haven-navy hover:bg-haven-mist{% endif %}">All</a>
+  <a href="{% url 'manage_orders' %}"
+     class="rounded-full px-4 py-1.5 text-sm font-semibold {% if not status %}bg-haven-navy text-white{% else %}bg-haven-fog text-haven-navy hover:bg-haven-mist{% endif %}">
+    All
+  </a>
+
   {% for value, label in statuses %}
-    <a href="?status={{ value }}" class="rounded-full px-4 py-1.5 text-sm font-semibold {% if status == value %}bg-haven-navy text-white{% else %}bg-haven-fog text-haven-navy hover:bg-haven-mist{% endif %}">{{ label }}</a>
+    <a href="?status={{ value }}"
+       class="rounded-full px-4 py-1.5 text-sm font-semibold {% if status == value %}bg-haven-navy text-white{% else %}bg-haven-fog text-haven-navy hover:bg-haven-mist{% endif %}">
+      {{ label }}
+    </a>
   {% endfor %}
 </div>
 
 <div class="mt-6 overflow-x-auto rounded-2xl border border-haven-navy/30">
-  <table class="w-full min-w-[640px] text-left">
+  <table class="w-full min-w-[800px] text-left">
     <thead class="bg-haven-navy text-white">
-      <tr><th class="p-3">Order</th><th class="p-3">Customer</th><th class="p-3">Items</th><th class="p-3">Total</th><th class="p-3">Status</th><th class="p-3">Placed</th></tr>
+      <tr>
+        <th class="p-3">Order</th>
+        <th class="p-3">Customer</th>
+        <th class="p-3">Items</th>
+        <th class="p-3">Total</th>
+        <th class="p-3">Payment</th>
+        <th class="p-3">Status</th>
+        <th class="p-3">Placed</th>
+      </tr>
     </thead>
+
     <tbody class="divide-y divide-haven-navy/15">
       {% for o in orders %}
         <tr class="hover:bg-haven-fog/40 {% if not o.is_seen %}bg-red-50/60{% endif %}">
-          <td class="p-3 font-semibold"><a href="{% url 'manage_order' o.pk %}" class="text-haven-steel hover:underline">{{ o.number }}</a>
-            {% if not o.is_seen %}<span class="ml-1 rounded-full bg-red-500 px-2 text-xs font-bold text-white">New</span>{% endif %}</td>
+          <td class="p-3 font-semibold">
+            <a href="{% url 'manage_order' o.pk %}" class="text-haven-steel hover:underline">
+              {{ o.number }}
+            </a>
+
+            {% if not o.is_seen %}
+              <span class="ml-1 rounded-full bg-red-500 px-2 text-xs font-bold text-white">
+                New
+              </span>
+            {% endif %}
+          </td>
+
           <td class="p-3">{{ o.customer_name }}</td>
           <td class="p-3">{{ o.items.all|length }}</td>
           <td class="p-3 font-semibold">₱{{ o.total|floatformat:"2g" }}</td>
-          <td class="p-3 text-sm font-semibold uppercase text-haven-steel">{{ o.get_status_display }}</td>
-          <td class="p-3 text-sm text-neutral-600">{{ o.created_at|date:"M j, Y g:i A" }}</td>
+
+          <!-- Payment Method -->
+          <td class="p-3">
+            {% if o.payment_method %}
+              <span class="inline-block rounded-full bg-haven-fog px-3 py-1 text-sm font-semibold text-haven-navy">
+                {{ o.get_payment_method_display|default:o.payment_method }}
+              </span>
+            {% else %}
+              <span class="text-neutral-400">Not specified</span>
+            {% endif %}
+          </td>
+
+          <td class="p-3 text-sm font-semibold uppercase text-haven-steel">
+            {{ o.get_status_display }}
+          </td>
+
+          <td class="p-3 text-sm text-neutral-600">
+            {{ o.created_at|date:"M j, Y g:i A" }}
+          </td>
         </tr>
+
       {% empty %}
-        <tr><td colspan="6" class="p-6 text-neutral-500">No orders here yet.</td></tr>
+        <tr>
+          <td colspan="7" class="p-6 text-neutral-500">
+            No orders here yet.
+          </td>
+        </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% endblock %}
+```

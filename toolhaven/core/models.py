@@ -63,6 +63,11 @@ class Order(models.Model):
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Cancelled"
 
+    class PaymentMethod(models.TextChoices):
+        COD = "COD", "Cash on Delivery"
+        GCASH = "GCASH", "GCash"
+        BANK = "BANK", "Bank Transfer"
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="orders"
     )
@@ -71,6 +76,13 @@ class Order(models.Model):
     phone = models.CharField(max_length=20)
     address = models.TextField()
     notes = models.TextField(blank=True)
+
+    payment_method = models.CharField(
+        max_length=10,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.COD
+    )
+    
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     is_seen = models.BooleanField(default=False, help_text="Set once an admin opens the order")

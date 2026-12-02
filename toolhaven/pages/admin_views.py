@@ -5,10 +5,14 @@ from django.db import transaction
 from django.db.models import F, Max, Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.models import ContactMessage, Order, PageContent, Product
+from core.models import ContactMessage, Order, PageContent, Product, ReturnRequest
 from utils.content import PAGE_URL_NAMES, PAGES, fields, get_image_url, get_text
+from utils.notify import notify
+from utils.orders import cancel_order
 from utils.permissions import staff_required
 
 from .forms import ProductForm
@@ -28,6 +32,9 @@ def dashboard(request):
         "low_stock": products.filter(stock__gt=0, stock__lte=threshold).count(),
         "out_of_stock": products.filter(stock=0).count(),
         "unread_messages": ContactMessage.objects.filter(is_read=False).count(),
+        "to_verify": orders.filter(payment_status=Order.PaymentStatus.SUBMITTED).count(),
+        "refunds_due": orders.filter(payment_status=Order.PaymentStatus.REFUND_DUE).count(),
+        "return_requests": ReturnRequest.objects.filter(status=ReturnRequest.Status.REQUESTED).count(),
     }
 
     top = products.aggregate(m=Max("stock"))["m"] or 1
@@ -52,7 +59,7 @@ def products_list(request):
     items = Product.objects.all()
     q = request.GET.get("q", "").strip()
     if q:
-        items = items.filter(Q(name__icontains=q) | Q(description__icontains=q))
+        items = items.filter(Q(name__icontains=q) | Q(description__icontains=q) | Q(category__icontains=q))
     return render(request, "private/products.html", {"products": items, "q": q})
 
 
@@ -64,7 +71,8 @@ def product_edit(request, pk=None):
         saved = form.save()
         messages.success(request, f'Saved "{saved.name}".')
         return redirect("manage_products")
-    return render(request, "private/product_form.html", {"form": form, "product": product})
+    categories = Product.objects.exclude(category="").order_by("category").values_list("category", flat=True).distinct()
+    return render(request, "private/product_form.html", {"form": form, "product": product, "categories": categories})
 
 
 @staff_required
@@ -80,15 +88,34 @@ def product_delete(request, pk):
 @staff_required
 def orders_list(request):
     status = request.GET.get("status", "")
+    payment = request.GET.get("payment", "")
+    returns = request.GET.get("returns", "")
     orders = Order.objects.prefetch_related("items")
     if status in dict(Order.Status.choices):
         orders = orders.filter(status=status)
     else:
         status = ""
+    if payment in ("submitted", "refund_due"):
+        orders = orders.filter(payment_status=payment)
+    else:
+        payment = ""
+    if returns == "requested":
+        orders = orders.filter(return_requests__status=ReturnRequest.Status.REQUESTED).distinct()
+    else:
+        returns = ""
     return render(
         request,
         "private/orders.html",
-        {"orders": orders, "status": status, "statuses": Order.Status.choices},
+        {
+            "orders": orders,
+            "status": status,
+            "payment": payment,
+            "returns": returns,
+            "statuses": Order.Status.choices,
+            "to_verify": Order.objects.filter(payment_status=Order.PaymentStatus.SUBMITTED).count(),
+            "refunds_due": Order.objects.filter(payment_status=Order.PaymentStatus.REFUND_DUE).count(),
+            "return_requests": ReturnRequest.objects.filter(status=ReturnRequest.Status.REQUESTED).count(),
+        },
     )
 
 
@@ -102,25 +129,124 @@ def orders_mark_seen(request):
 
 @staff_required
 def order_detail(request, pk):
-    order = get_object_or_404(Order.objects.prefetch_related("items"), pk=pk)
+    order = get_object_or_404(Order.objects.prefetch_related("items", "return_requests__lines"), pk=pk)
+    Pay = Order.PaymentStatus
+    Ret = ReturnRequest.Status
 
     if request.method == "POST":
-        new_status = request.POST.get("status", "")
-        if new_status not in dict(Order.Status.choices) or new_status == order.status:
-            return redirect("manage_order", pk=order.pk)
+        action = request.POST.get("action", "status")
+        back = redirect("manage_order", pk=order.pk)
+        order_url = reverse("order_success", args=[order.pk])
+
+        # Refunds can be needed on cancelled or completed orders too.
+        if action == "mark_refunded":
+            if order.payment_status != Pay.REFUND_DUE:
+                messages.error(request, "There is no refund due on this order.")
+            else:
+                order.payment_status = Pay.REFUNDED
+                order.save(update_fields=["payment_status"])
+                notify(order.user, f"Your refund for order {order.number} was sent. Thank you!", order_url)
+                messages.success(request, "Marked as refunded.")
+            return back
+
+        if action in ("return_approve", "return_reject", "return_refunded"):
+            try:
+                ret = ReturnRequest.objects.get(pk=int(request.POST.get("return_id", "")), order=order)
+            except (ValueError, ReturnRequest.DoesNotExist):
+                raise Http404
+            note = request.POST.get("note", "").strip()[:300]
+
+            if action == "return_approve" and ret.status == Ret.REQUESTED:
+                ret.status = Ret.APPROVED
+                ret.admin_note = note
+                ret.save(update_fields=["status", "admin_note", "updated_at"])
+                if ret.kind == ReturnRequest.Kind.RETURN:
+                    next_step = "Please send the items back. We will contact you with the details."
+                else:
+                    next_step = "We will send your refund soon."
+                notify(order.user, f"Your return/refund request for order {order.number} was approved. {next_step}", order_url)
+                messages.success(request, "Request approved. The buyer was notified.")
+            elif action == "return_reject" and ret.status in (Ret.REQUESTED, Ret.APPROVED):
+                ret.status = Ret.REJECTED
+                ret.admin_note = note
+                ret.save(update_fields=["status", "admin_note", "updated_at"])
+                reason = f" Reason: {note}." if note else ""
+                notify(order.user, f"Your return/refund request for order {order.number} was not approved.{reason}", order_url)
+                messages.success(request, "Request rejected. The buyer was notified.")
+            elif action == "return_refunded" and ret.status in (Ret.REQUESTED, Ret.APPROVED):
+                with transaction.atomic():
+                    ret.status = Ret.REFUNDED
+                    ret.admin_note = note or ret.admin_note
+                    ret.save(update_fields=["status", "admin_note", "updated_at"])
+                    if request.POST.get("restock"):
+                        for line in ret.lines.all():
+                            if line.product_id:
+                                Product.objects.filter(pk=line.product_id).update(stock=F("stock") + line.quantity)
+                notify(
+                    order.user,
+                    f"Your refund of ₱{ret.refund_amount:,.2f} for order {order.number} was sent.",
+                    order_url,
+                )
+                messages.success(request, "Marked as refunded. The buyer was notified.")
+            else:
+                messages.error(request, "This request cannot be changed that way.")
+            return back
+
         if order.status == Order.Status.CANCELLED:
             messages.error(request, "A cancelled order cannot be changed.")
-            return redirect("manage_order", pk=order.pk)
-        with transaction.atomic():
-            if new_status == Order.Status.CANCELLED:
-                # Put the items back on the shelf.
-                for item in order.items.all():
-                    if item.product_id:
-                        Product.objects.filter(pk=item.product_id).update(stock=F("stock") + item.quantity)
+            return back
+
+        if action == "confirm_payment":
+            if order.payment_status in (Pay.COD, Pay.PAID):
+                messages.error(request, "There is no payment to confirm on this order.")
+            else:
+                order.payment_status = Pay.PAID
+                order.paid_at = timezone.now()
+                order.payment_note = ""
+                if order.status == Order.Status.PENDING:
+                    order.status = Order.Status.PROCESSING
+                order.save(update_fields=["payment_status", "paid_at", "payment_note", "status"])
+                notify(order.user, f"Payment confirmed for order {order.number}. We are preparing it.", order_url)
+                messages.success(request, f"Payment confirmed. {order.number} is now processing.")
+            return back
+
+        if action == "reject_payment":
+            if order.payment_status != Pay.SUBMITTED:
+                messages.error(request, "There is no submitted payment to reject.")
+            else:
+                order.payment_status = Pay.REJECTED
+                order.payment_note = request.POST.get("note", "").strip()[:300]
+                order.save(update_fields=["payment_status", "payment_note"])
+                reason = f" Reason: {order.payment_note}." if order.payment_note else ""
+                notify(
+                    order.user,
+                    f"Your payment for order {order.number} was rejected.{reason} Please send a new receipt.",
+                    reverse("order_payment", args=[order.pk]),
+                )
+                messages.success(request, "Payment rejected. The buyer can send a new receipt.")
+            return back
+
+        new_status = request.POST.get("status", "")
+        if new_status not in dict(Order.Status.choices) or new_status == order.status:
+            return back
+        unpaid = order.payment_status in (Pay.UNPAID, Pay.SUBMITTED, Pay.REJECTED)
+        if unpaid and new_status in (Order.Status.PROCESSING, Order.Status.COMPLETED):
+            messages.error(request, "Confirm the payment first, then process this order.")
+            return back
+        if new_status == Order.Status.CANCELLED:
+            refund_due = cancel_order(order)  # puts the items back in stock
+            if refund_due:
+                messages.success(request, "Order cancelled. A refund is due to the buyer.")
+        else:
             order.status = new_status
-            order.save(update_fields=["status"])
+            fields = ["status"]
+            if new_status == Order.Status.COMPLETED:
+                order.completed_at = timezone.now()
+                fields.append("completed_at")
+            order.save(update_fields=fields)
+        notify(order.user, f"Order {order.number} is now {order.get_status_display().lower()}.", order_url)
         messages.success(request, f"{order.number} is now {order.get_status_display().lower()}.")
-        return redirect("manage_order", pk=order.pk)
+        return back
 
     if not order.is_seen:
         order.is_seen = True

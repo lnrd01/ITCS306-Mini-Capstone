@@ -19,7 +19,7 @@
       {% if item.kind == 'image' %}
         <div class="mt-3 flex flex-wrap items-center gap-4">
           <div class="h-32 w-44 shrink-0 overflow-hidden rounded-xl bg-haven-fog">
-            <img id="preview-{{ item.key }}" src="{{ item.image_url }}" alt="" class="h-full w-full object-cover">
+            <img id="preview-{{ item.key }}" src="{{ item.image_url }}" alt="" class="h-full w-full object-cover {% if not item.image_url %}hidden{% endif %}">
           </div>
           <div class="min-w-0 space-y-2">
             <input id="f-{{ item.key }}" type="file" name="{{ item.key }}" accept="image/*" data-preview="#preview-{{ item.key }}" class="block w-full text-sm">

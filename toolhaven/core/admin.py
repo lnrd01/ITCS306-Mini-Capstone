@@ -1,13 +1,14 @@
 from django.contrib import admin
 
-from .models import ContactMessage, Order, OrderItem, PageContent, Product
+from .models import ContactMessage, Notification, Order, OrderItem, PageContent, Product, ReturnRequest
 
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "price", "stock", "is_active")
+    list_display = ("name", "category", "price", "stock", "is_active")
     list_editable = ("price", "stock", "is_active")
-    search_fields = ("name", "description")
+    search_fields = ("name", "description", "category")
+    list_filter = ("category", "is_active")
 
 
 @admin.register(ContactMessage)
@@ -28,10 +29,12 @@ class OrderItemInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "customer_name", "total", "status", "is_seen", "created_at")
-    list_filter = ("status", "is_seen")
+    list_display = ("id", "customer_name", "total", "status", "payment_method", "payment_status", "created_at")
+    list_filter = ("status", "payment_method", "payment_status", "is_seen")
     search_fields = ("customer_name", "email", "phone")
     inlines = [OrderItemInline]
 
 
 admin.site.register(PageContent)
+admin.site.register(Notification)
+admin.site.register(ReturnRequest)

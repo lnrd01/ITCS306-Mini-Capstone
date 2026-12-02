@@ -1,0 +1,18 @@
+{% if user.is_authenticated %}
+<div class="relative flex items-center">
+  <button id="bell-button" type="button" class="relative flex h-10 w-10 items-center justify-center" aria-label="Notifications" aria-expanded="false" aria-controls="bell-panel">
+    <svg xmlns="http://www.w3.org/2000/svg" class="block h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></svg>
+    <span id="bell-badge" class="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white hidden">0</span>
+  </button>
+
+  <div id="bell-panel" class="absolute right-0 top-full z-50 mt-3 hidden w-80 max-w-[85vw] overflow-hidden rounded-xl bg-white text-neutral-900 shadow-xl ring-1 ring-black/10">
+    <div class="flex items-center justify-between border-b border-haven-navy/15 px-4 py-3">
+      <h2 class="font-semibold text-haven-navy">Notifications</h2>
+      <button id="bell-read" type="button" class="text-sm font-semibold text-haven-steel hover:underline">Mark all as read</button>
+    </div>
+    <ul id="bell-list" class="max-h-96 divide-y divide-haven-navy/10 overflow-y-auto">
+      <li class="px-4 py-6 text-center text-sm text-neutral-500">Loading...</li>
+    </ul>
+  </div>
+</div>
+{% endif %}

@@ -11,6 +11,26 @@
   </a>
 {% endif %}
 
+{% if stats.to_verify %}
+  <a href="{% url 'manage_orders' %}?payment=submitted" class="mt-4 flex items-center justify-between rounded-xl bg-amber-50 px-5 py-4 text-amber-800 hover:bg-amber-100">
+    <span class="font-semibold">{{ stats.to_verify }} payment{{ stats.to_verify|pluralize }} waiting to be verified.</span>
+    <span class="text-sm underline">Check now</span>
+  </a>
+{% endif %}
+
+{% if stats.refunds_due %}
+  <a href="{% url 'manage_orders' %}?payment=refund_due" class="mt-4 flex items-center justify-between rounded-xl bg-amber-50 px-5 py-4 text-amber-800 hover:bg-amber-100">
+    <span class="font-semibold">{{ stats.refunds_due }} refund{{ stats.refunds_due|pluralize }} to send to buyers.</span>
+    <span class="text-sm underline">View</span>
+  </a>
+{% endif %}
+{% if stats.return_requests %}
+  <a href="{% url 'manage_orders' %}?returns=requested" class="mt-4 flex items-center justify-between rounded-xl bg-amber-50 px-5 py-4 text-amber-800 hover:bg-amber-100">
+    <span class="font-semibold">{{ stats.return_requests }} return/refund request{{ stats.return_requests|pluralize }} waiting for review.</span>
+    <span class="text-sm underline">Review</span>
+  </a>
+{% endif %}
+
 <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
   <div class="rounded-xl bg-haven-navy p-5 text-white"><p class="text-sm text-haven-mist">New orders</p><p class="mt-1 text-4xl font-bold">{{ stats.new_orders }}</p></div>
   <div class="rounded-xl bg-haven-steel p-5 text-white"><p class="text-sm text-haven-fog">Pending orders</p><p class="mt-1 text-4xl font-bold">{{ stats.pending }}</p></div>

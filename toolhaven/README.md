@@ -26,8 +26,11 @@ To make another admin: open `/admin/`, edit the user, tick "Staff status".
 - Dashboard: new orders, pending orders, sales, unread messages, stock watch (low stock and out of stock)
 - Orders: list with filters, order detail, change status (cancel puts items back in stock)
 - Products: add, edit, delete, upload pictures, quick stock edit, hide from shop
+- Payments: on an order, view the receipt, then Confirm or Reject (with a reason). Confirming moves the order to Processing
+- Refunds: if a buyer cancels after paying, the order shows "Refund due". Send the money, then press Mark refunded
+- Return / refund requests: review the buyer's reason and photo, then Approve, Reject, or Mark refunded (can put items back in stock)
 - Messages: read what the Contact form received
-- Page content: edit text and images for Home, About, Contact, and the shop name and logo
+- Page content: edit text and images for Home, About, Contact, payment details (GCash number, QR, bank account), and the shop name and logo
 - New order alert: red badge on Orders and a pop-up within 20 seconds while you are on any admin page
 - Low stock limit is 5. Change `LOW_STOCK_THRESHOLD` in `.env`
 
@@ -39,6 +42,8 @@ To make another admin: open `/admin/`, edit the user, tick "Staff status".
 - Products page with search, Add to cart (session cart, stock checked)
 - Cart page: + / - / remove, total, then Checkout (saves an order and lowers stock)
 - Sign up, Log in, Log out (Django auth)
+- Buyers can cancel an order until it is completed, and ask for a return or refund within 7 days after completion (change `RETURN_WINDOW_DAYS` in `.env`)
+- Notification bell for logged-in users: buyers get order and payment updates (payment confirmed or rejected, order processing, completed, cancelled). Admins see new orders, payments to verify, low stock and unread messages
 - Address / phone / email come from `.env`
 
 ## API
@@ -55,5 +60,6 @@ To make another admin: open `/admin/`, edit the user, tick "Staff status".
 
 - Tailwind loads from the CDN so no Node needed. For production, build Tailwind with its CLI.
 - Photos in static/img were cropped from the design. Swap them for real photos.
-- Checkout has no online payment. The shop contacts the buyer to confirm payment and delivery.
+- Checkout: Cash on Delivery places the order right away. GCash and Bank Transfer open a payment page: the buyer sends the money, enters the reference number and uploads a receipt, then the admin confirms it. Orders cannot be processed until payment is confirmed.
+- Payment proof pictures are saved in `media/payments/`. For a real shop, store them privately.
 - Uploaded pictures are saved in the `media/` folder.

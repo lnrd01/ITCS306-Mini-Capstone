@@ -19,6 +19,13 @@
     <div class="mt-1">{{ form.description }}</div>
     {% for e in form.description.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
   </div>
+  <div>
+    <label for="{{ form.category.id_for_label }}" class="text-sm font-semibold text-haven-navy">Category <span class="font-normal">(label shown on the shop, for example Hand Tools)</span></label>
+    <div class="mt-1">{{ form.category }}</div>
+    <datalist id="category-list">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+    <p class="mt-1 text-xs text-neutral-500">Pick one from the list or type a new one. Products with the same category are grouped together.</p>
+    {% for e in form.category.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+  </div>
   <div class="grid gap-5 sm:grid-cols-2">
     <div>
       <label for="{{ form.price.id_for_label }}" class="text-sm font-semibold text-haven-navy">Price (₱)</label>

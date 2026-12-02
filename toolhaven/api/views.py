@@ -7,9 +7,10 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
+from django.utils.timesince import timesince
 from django.views.decorators.http import require_GET, require_POST
 
-from core.models import ContactMessage, Order, OrderItem, Product
+from core.models import ContactMessage, Notification, Order, OrderItem, Product, ReturnRequest
 from utils.cart import Cart
 from utils.http import read_json
 from utils.permissions import login_api, staff_api
@@ -156,6 +157,7 @@ def checkout(request):
     phone = str(data.get("phone", "")).strip()
     address = str(data.get("address", "")).strip()
     notes = str(data.get("notes", "")).strip()
+    method = str(data.get("payment_method", "")).strip().upper()
 
     errors = {}
     if not name:
@@ -177,6 +179,8 @@ def checkout(request):
         errors["address"] = "Please enter your delivery address."
     if len(notes) > 1000:
         errors["notes"] = "Notes are too long (1000 characters max)."
+    if method not in Order.PaymentMethod.values:
+        errors["payment_method"] = "Please choose how you want to pay."
     if errors:
         return _error("Please fix the highlighted fields.", errors=errors)
 
@@ -205,6 +209,12 @@ def checkout(request):
             address=address,
             notes=notes,
             total=total,
+            payment_method=method,
+            # Online payments only reach the admin once the buyer submits proof of payment.
+            payment_status=(
+                Order.PaymentStatus.COD if method == Order.PaymentMethod.COD else Order.PaymentStatus.UNPAID
+            ),
+            is_seen=method != Order.PaymentMethod.COD,
         )
         for row in rows:
             product = locked[row["product"].pk]
@@ -220,6 +230,8 @@ def checkout(request):
 
     cart.clear()
     request.session["last_order_id"] = order.pk
+    if order.needs_online_payment:
+        return JsonResponse({"ok": True, "redirect": reverse("order_payment", args=[order.pk])})
     return JsonResponse({"ok": True, "redirect": reverse("order_success", args=[order.pk])})
 
 
@@ -241,6 +253,11 @@ def admin_notifications(request):
                     "number": latest.number,
                     "customer": latest.customer_name,
                     "total": str(latest.total),
+                    "payment_status": latest.payment_status,
+                    "status": latest.status,
+                    "return_requested": latest.return_requests.filter(
+                        status=ReturnRequest.Status.REQUESTED
+                    ).exists(),
                 }
                 if latest
                 else None
@@ -266,3 +283,73 @@ def admin_stock(request):
     product.stock = stock
     product.save(update_fields=["stock"])
     return JsonResponse({"ok": True, "stock": product.stock, "low": product.is_low_stock})
+
+
+@require_GET
+@login_api
+def notifications(request):
+    """GET /api/notifications/  - items for the bell button.
+
+    Staff also get live alerts (new orders, payments to verify, low stock, unread messages).
+    """
+    user = request.user
+    items = []
+
+    if user.is_staff:
+        def alert(key, count, singular, plural, url):
+            if count:
+                items.append(
+                    {"id": key, "message": f"{count} {singular if count == 1 else plural}", "url": url, "is_read": False, "time": ""}
+                )
+
+        alert("orders", Order.objects.filter(is_seen=False).count(), "new order", "new orders", reverse("manage_orders"))
+        alert(
+            "payments",
+            Order.objects.filter(payment_status=Order.PaymentStatus.SUBMITTED).count(),
+            "payment waiting to be verified",
+            "payments waiting to be verified",
+            reverse("manage_orders") + "?payment=submitted",
+        )
+        alert(
+            "refunds",
+            Order.objects.filter(payment_status=Order.PaymentStatus.REFUND_DUE).count(),
+            "refund to send",
+            "refunds to send",
+            reverse("manage_orders") + "?payment=refund_due",
+        )
+        alert(
+            "returns",
+            ReturnRequest.objects.filter(status=ReturnRequest.Status.REQUESTED).count(),
+            "return/refund request",
+            "return/refund requests",
+            reverse("manage_orders") + "?returns=requested",
+        )
+        alert(
+            "stock",
+            Product.objects.filter(is_active=True, stock__lte=settings.LOW_STOCK_THRESHOLD).count(),
+            "product low on stock",
+            "products low on stock",
+            reverse("manage_products"),
+        )
+        alert(
+            "messages",
+            ContactMessage.objects.filter(is_read=False).count(),
+            "unread message",
+            "unread messages",
+            reverse("manage_messages"),
+        )
+
+    for n in Notification.objects.filter(user=user)[:10]:
+        items.append(
+            {"id": n.pk, "message": n.message, "url": n.url, "is_read": n.is_read, "time": timesince(n.created_at) + " ago"}
+        )
+
+    return JsonResponse({"ok": True, "unread": sum(1 for i in items if not i["is_read"]), "items": items})
+
+
+@require_POST
+@login_api
+def notifications_read(request):
+    """POST /api/notifications/read/  - mark all of the user's updates as read."""
+    Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    return JsonResponse({"ok": True})

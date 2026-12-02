@@ -33,19 +33,19 @@
     };
   </script>
 </head>
-<body class="min-h-screen bg-white font-sans text-neutral-900 antialiased">
+<body class="flex min-h-screen flex-col bg-white font-sans text-neutral-900 antialiased">
 
   {% block header %}
   <!-- Navbar -->
   <header class="sticky top-0 z-40 bg-haven-navy text-white">
-    <nav class="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-6 lg:h-24 lg:px-8">
-      <a href="{% url 'home' %}" class="flex items-center gap-3">
+    <nav class="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-6 lg:grid lg:h-24 lg:grid-cols-[1fr_auto_1fr] lg:px-6 xl:px-8">
+      <a href="{% url 'home' %}" class="flex items-center gap-3 lg:justify-self-start">
         <img src="{{ site_logo }}" alt="" class="h-10 w-10 rounded-lg object-cover">
         <span class="text-xl font-semibold">{{ site_name }}</span>
       </a>
 
       {% with current=request.resolver_match.url_name %}
-      <ul class="hidden items-center gap-8 text-2xl font-semibold md:flex">
+      <ul class="hidden items-center gap-5 text-lg font-semibold lg:flex xl:gap-8 xl:text-xl 2xl:text-2xl">
         <li><a class="hover:text-haven-sky {% if current == 'home' %}text-haven-sky underline underline-offset-8{% endif %}" href="{% url 'home' %}">Home</a></li>
         <li><a class="hover:text-haven-sky {% if current == 'about' %}text-haven-sky underline underline-offset-8{% endif %}" href="{% url 'about' %}">About</a></li>
         <li><a class="hover:text-haven-sky {% if current == 'products' %}text-haven-sky underline underline-offset-8{% endif %}" href="{% url 'products' %}">Products</a></li>
@@ -53,41 +53,45 @@
       </ul>
       {% endwith %}
 
-      <div class="flex items-center gap-4">
+      <div class="flex items-center gap-3 lg:justify-self-end xl:gap-4">
         {% if user.is_authenticated %}
+          <a href="{% url 'my_orders' %}" class="hidden text-base font-semibold hover:text-haven-sky {% if user.is_staff %}xl:block{% else %}lg:block{% endif %} xl:text-lg">My orders</a>
           {% if user.is_staff %}
-            <a href="{% url 'manage_dashboard' %}" class="relative hidden rounded-lg bg-haven-blue px-5 py-1.5 text-lg font-semibold text-white hover:bg-haven-steel sm:block">
+            <a href="{% url 'manage_dashboard' %}" class="relative hidden rounded-lg bg-haven-blue px-4 py-1.5 text-base font-semibold text-white hover:bg-haven-steel sm:block xl:px-5 xl:text-lg">
               Dashboard
               {% if new_order_count %}<span class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold">{{ new_order_count }}</span>{% endif %}
             </a>
           {% endif %}
           <form method="post" action="{% url 'logout' %}" class="hidden sm:block">
             {% csrf_token %}
-            <button class="rounded-lg bg-haven-fog px-5 py-1.5 text-lg font-semibold text-haven-navy hover:bg-white">Log out</button>
+            <button class="rounded-lg bg-haven-fog px-4 py-1.5 text-base font-semibold text-haven-navy hover:bg-white xl:px-5 xl:text-lg">Log out</button>
           </form>
         {% else %}
-          <a href="{% url 'login' %}" class="hidden rounded-lg bg-haven-fog px-5 py-1.5 text-lg font-semibold text-haven-navy hover:bg-white sm:block">Log in</a>
+          <a href="{% url 'login' %}" class="hidden rounded-lg bg-haven-fog px-4 py-1.5 text-base font-semibold text-haven-navy hover:bg-white sm:block xl:px-5 xl:text-lg">Log in</a>
         {% endif %}
 
-        <a href="{% url 'cart' %}" class="relative" aria-label="Cart">
+        {% include "public/notification_bell.html" %}
+
+        <a href="{% url 'cart' %}" class="relative flex h-10 w-10 items-center justify-center" aria-label="Cart">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>
-          <span id="cart-count" class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-haven-blue px-1 text-xs font-bold {% if cart_count == 0 %}hidden{% endif %}">{{ cart_count }}</span>
+          <span id="cart-count" class="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-haven-blue px-1 text-xs font-bold {% if cart_count == 0 %}hidden{% endif %}">{{ cart_count }}</span>
         </a>
 
-        <button id="menu-toggle" class="md:hidden" aria-label="Open menu" aria-expanded="false">
+        <button id="menu-toggle" class="flex h-10 w-10 items-center justify-center lg:hidden" aria-label="Open menu" aria-expanded="false">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
       </div>
     </nav>
 
     <!-- Mobile menu -->
-    <div id="mobile-menu" class="hidden border-t border-white/20 px-6 pb-5 md:hidden">
+    <div id="mobile-menu" class="hidden border-t border-white/20 px-6 pb-5 lg:hidden">
       <ul class="flex flex-col gap-4 py-4 text-xl font-semibold">
         <li><a href="{% url 'home' %}">Home</a></li>
         <li><a href="{% url 'about' %}">About</a></li>
         <li><a href="{% url 'products' %}">Products</a></li>
         <li><a href="{% url 'contact' %}">Contact</a></li>
         {% if user.is_staff %}<li><a href="{% url 'manage_dashboard' %}">Dashboard</a></li>{% endif %}
+        {% if user.is_authenticated %}<li><a href="{% url 'my_orders' %}">My orders</a></li>{% endif %}
         <li>
           {% if user.is_authenticated %}
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="font-semibold">Log out</button></form>
@@ -100,15 +104,15 @@
   </header>
   {% endblock %}
 
-  <main>
+  <main class="flex-1">
     {% block content %}{% endblock %}
   </main>
 
   {% block footer %}
   <!-- Footer -->
   <footer class="bg-haven-steel text-white">
-    <div class="mx-auto grid max-w-[1440px] gap-10 px-6 py-12 md:grid-cols-[1.2fr_2fr] lg:px-16">
-      <div class="flex items-center gap-4 md:border-r md:border-white/60">
+    <div class="mx-auto grid max-w-[1440px] gap-10 px-6 py-12 lg:grid-cols-[1.2fr_2fr] lg:px-16">
+      <div class="flex items-center gap-4 lg:border-r lg:border-white/60">
         <img src="{{ site_logo }}" alt="" class="h-16 w-16 rounded-xl object-cover">
         <span class="text-3xl font-semibold">{{ site_name }}</span>
       </div>
@@ -143,6 +147,6 @@
   </footer>
   {% endblock %}
 
-  {% block scripts %}<script src="{% static 'js/app.js' %}"></script>{% endblock %}
+  {% block scripts %}<script src="{% static 'js/app.js' %}"></script><script src="{% static 'js/notifications.js' %}"></script>{% endblock %}
 </body>
 </html>

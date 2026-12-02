@@ -43,7 +43,16 @@
       setBadge('badge-messages', data.unread_messages);
       if (lastNewOrders !== null && data.new_orders > lastNewOrders && data.latest_order) {
         const o = data.latest_order;
-        toast('New order ' + o.number + ' from ' + o.customer + ' (₱' + o.total + ')', {
+        const who = o.number + ' from ' + o.customer;
+        let text = 'New order ' + who + ' (₱' + o.total + ')';
+        if (o.return_requested) {
+          text = 'Return/refund request for order ' + who + '.';
+        } else if (o.status === 'cancelled') {
+          text = 'Order ' + who + ' was cancelled' + (o.payment_status === 'refund_due' ? '. Refund due.' : '.');
+        } else if (o.payment_status === 'submitted') {
+          text = 'Payment submitted for order ' + who + ' (₱' + o.total + '). Please verify.';
+        }
+        toast(text, {
           href: '/manage/orders/' + o.id + '/',
           duration: 12000,
         });

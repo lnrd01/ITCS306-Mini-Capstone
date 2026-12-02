@@ -132,6 +132,15 @@
     const status = document.getElementById('checkout-status');
     const button = document.getElementById('checkout-submit');
 
+    // "Place order" for cash on delivery, "Continue to payment" for GCash / bank transfer
+    const updateLabel = () => {
+      const picked = checkoutForm.querySelector('input[name="payment_method"]:checked');
+      button.textContent = picked && picked.value !== 'COD' ? 'Continue to payment' : 'Place order';
+    };
+    checkoutForm.querySelectorAll('input[name="payment_method"]').forEach((radio) => {
+      radio.addEventListener('change', updateLabel);
+    });
+
     checkoutForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       status.classList.add('hidden');
@@ -158,7 +167,7 @@
         }
       });
       button.disabled = false;
-      button.textContent = 'Place order';
+      updateLabel();
     });
   }
 })();

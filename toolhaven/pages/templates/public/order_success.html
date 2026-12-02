@@ -1,27 +1,196 @@
 {% extends "public/base.html" %}
-{% block title %}Order placed | {{ site_name }}{% endblock %}
+{% block title %}Order {{ order.number }} | {{ site_name }}{% endblock %}
 
 {% block content %}
-<section class="mx-auto max-w-2xl px-6 py-16 text-center">
-  <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">✓</div>
-  <h1 class="mt-6 text-5xl font-bold text-haven-navy">Thank you!</h1>
-  <p class="mt-3 text-lg">Your order <strong>{{ order.number }}</strong> was placed. We will contact you at {{ order.phone }} to confirm.</p>
+<section class="mx-auto max-w-3xl px-6 py-10 text-center">
 
-  <div class="mt-8 rounded-2xl border border-haven-navy/30 p-6 text-left">
-    <ul class="divide-y divide-haven-navy/15">
+  <!-- Back -->
+  <div class="text-left">
+    <a href="{% url 'my_orders' %}" class="inline-flex items-center gap-2 rounded-lg bg-haven-fog px-4 py-2 font-semibold text-haven-navy hover:bg-haven-mist">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+      Back
+    </a>
+  </div>
+
+  {% if order.status == 'cancelled' %}
+    <div class="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-3xl text-red-700">✕</div>
+    <h1 class="mt-6 text-5xl font-bold text-haven-navy">Order cancelled</h1>
+    <p class="mt-3 text-lg">Order <strong>{{ order.number }}</strong> was cancelled.</p>
+    {% if order.cancel_reason %}<p class="mt-1 text-sm text-neutral-600">Reason: {{ order.cancel_reason }}</p>{% endif %}
+    {% if order.payment_status == 'refund_due' %}
+      <p class="mx-auto mt-3 max-w-md rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">We will refund ₱{{ order.total|floatformat:"2g" }} to your {{ order.get_payment_method_display }} account. We will notify you when it is sent.</p>
+    {% elif order.payment_status == 'refunded' %}
+      <p class="mx-auto mt-3 max-w-md rounded-lg bg-green-50 px-4 py-2 text-sm text-green-700">Your refund of ₱{{ order.total|floatformat:"2g" }} was sent.</p>
+    {% endif %}
+  {% elif order.can_pay %}
+    <div class="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-3xl text-amber-700">!</div>
+    <h1 class="mt-6 text-5xl font-bold text-haven-navy">Payment needed</h1>
+    <p class="mt-3 text-lg">Order <strong>{{ order.number }}</strong> is saved. Pay through {{ order.get_payment_method_display }} so we can process it.</p>
+    {% if order.payment_status == 'rejected' and order.payment_note %}
+      <p class="mx-auto mt-3 max-w-md rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">Last payment rejected: {{ order.payment_note }}</p>
+    {% endif %}
+    <a href="{% url 'order_payment' order.pk %}" class="mt-6 inline-block rounded-lg bg-haven-blue px-10 py-3 text-xl font-semibold text-white hover:bg-haven-steel">Pay now</a>
+  {% elif order.payment_status == 'submitted' %}
+    <div class="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-haven-sky/40 text-3xl text-haven-steel">⏳</div>
+    <h1 class="mt-6 text-5xl font-bold text-haven-navy">Payment submitted</h1>
+    <p class="mt-3 text-lg">Thank you! We are checking your payment for order <strong>{{ order.number }}</strong>. We will start processing it once it is confirmed.</p>
+  {% elif order.status == 'completed' %}
+    <div class="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">✓</div>
+    <h1 class="mt-6 text-5xl font-bold text-haven-navy">Order completed</h1>
+    <p class="mt-3 text-lg">Order <strong>{{ order.number }}</strong> is complete. Thank you for shopping with us!</p>
+  {% elif order.payment_status == 'paid' %}
+    <div class="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">✓</div>
+    <h1 class="mt-6 text-5xl font-bold text-haven-navy">Payment confirmed</h1>
+    <p class="mt-3 text-lg">Order <strong>{{ order.number }}</strong> is paid and being prepared. Thank you!</p>
+  {% else %}
+    <div class="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">✓</div>
+    <h1 class="mt-6 text-5xl font-bold text-haven-navy">Thank you!</h1>
+    <p class="mt-3 text-lg">Your order <strong>{{ order.number }}</strong> was placed. We will contact you at {{ order.phone }} to confirm. Pay when it arrives.</p>
+  {% endif %}
+
+  <!-- Order, status and payment -->
+  <div class="mt-8 grid gap-4 text-left sm:grid-cols-3">
+    <div class="rounded-2xl border border-haven-navy/30 p-5">
+      <p class="text-sm text-neutral-500">Order</p>
+      <p class="mt-1 text-xl font-bold text-haven-navy">{{ order.number }}</p>
+      <p class="mt-1 text-sm text-neutral-600">{{ order.created_at|date:"M j, Y g:i A" }}</p>
+    </div>
+
+    <div class="rounded-2xl border border-haven-navy/30 p-5">
+      <p class="text-sm text-neutral-500">Order status</p>
+      <p class="mt-2">
+        <span class="inline-block rounded-full px-3 py-1 text-sm font-semibold
+          {% if order.status == 'completed' %}bg-green-100 text-green-700
+          {% elif order.status == 'cancelled' %}bg-red-100 text-red-700
+          {% elif order.status == 'processing' %}bg-haven-sky/30 text-haven-steel
+          {% else %}bg-amber-100 text-amber-800{% endif %}">{{ order.get_status_display }}</span>
+      </p>
+    </div>
+
+    <div class="rounded-2xl border border-haven-navy/30 p-5">
+      <p class="text-sm text-neutral-500">Payment</p>
+      <p class="mt-1 font-semibold text-haven-navy">{{ order.get_payment_method_display }}</p>
+      <p class="mt-1">
+        <span class="inline-block rounded-full px-3 py-1 text-sm font-semibold
+          {% if order.payment_status == 'paid' or order.payment_status == 'refunded' %}bg-green-100 text-green-700
+          {% elif order.payment_status == 'submitted' or order.payment_status == 'refund_due' %}bg-amber-100 text-amber-800
+          {% elif order.payment_status == 'unpaid' or order.payment_status == 'rejected' %}bg-red-100 text-red-700
+          {% else %}bg-haven-fog text-haven-navy{% endif %}">{{ order.get_payment_status_display }}</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Delivery details -->
+  <div class="mt-4 rounded-2xl border border-haven-navy/30 p-5 text-left">
+    <h2 class="text-lg font-semibold text-haven-navy">Delivery details</h2>
+    <dl class="mt-3 grid gap-4 sm:grid-cols-2">
+      <div class="rounded-xl bg-haven-fog/50 p-4">
+        <dt class="text-sm text-neutral-500">Name</dt>
+        <dd class="mt-1 font-semibold">{{ order.customer_name }}</dd>
+      </div>
+      <div class="rounded-xl bg-haven-fog/50 p-4">
+        <dt class="text-sm text-neutral-500">Phone</dt>
+        <dd class="mt-1 font-semibold">{{ order.phone }}</dd>
+      </div>
+      <div class="rounded-xl bg-haven-fog/50 p-4 sm:col-span-2">
+        <dt class="text-sm text-neutral-500">Email</dt>
+        <dd class="mt-1 break-all font-semibold">{{ order.email }}</dd>
+      </div>
+      <div class="rounded-xl bg-haven-fog/50 p-4 sm:col-span-2">
+        <dt class="text-sm text-neutral-500">Delivery address</dt>
+        <dd class="mt-1 whitespace-pre-line font-semibold">{{ order.address }}</dd>
+      </div>
+      {% if order.notes %}
+        <div class="rounded-xl bg-haven-fog/50 p-4 sm:col-span-2">
+          <dt class="text-sm text-neutral-500">Notes</dt>
+          <dd class="mt-1 whitespace-pre-line">{{ order.notes }}</dd>
+        </div>
+      {% endif %}
+    </dl>
+  </div>
+
+  <!-- Items -->
+  <div class="mt-4 rounded-2xl border border-haven-navy/30 p-5 text-left">
+    <h2 class="text-lg font-semibold text-haven-navy">Items</h2>
+    <ul class="mt-2 divide-y divide-haven-navy/15">
       {% for item in order.items.all %}
-        <li class="flex justify-between gap-4 py-2">
+        <li class="flex justify-between gap-4 py-3">
           <span>{{ item.quantity }} × {{ item.product_name }}</span>
           <span class="font-semibold">₱{{ item.subtotal|floatformat:"2g" }}</span>
         </li>
       {% endfor %}
     </ul>
-    <div class="mt-3 flex justify-between border-t border-haven-navy/30 pt-3 text-xl font-bold">
+    <div class="mt-2 flex justify-between border-t border-haven-navy/30 pt-4 text-xl font-bold">
       <span>Total</span><span>₱{{ order.total|floatformat:"2g" }}</span>
     </div>
-    <p class="mt-4 text-sm text-neutral-600"><strong>Deliver to:</strong> {{ order.customer_name }}, {{ order.address }}</p>
   </div>
 
-  <a href="{% url 'products' %}" class="mt-8 inline-block rounded-lg bg-haven-navy px-10 py-3 text-xl font-semibold text-white hover:bg-haven-steel">Keep shopping</a>
+  <!-- Return / refund requests -->
+  {% if order.return_requests.all %}
+    <div class="mt-4 rounded-2xl border border-haven-navy/30 p-5 text-left">
+      <h2 class="text-lg font-semibold text-haven-navy">Return / refund requests</h2>
+      <ul class="mt-3 space-y-3">
+        {% for r in order.return_requests.all %}
+          <li class="rounded-xl bg-haven-fog/50 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-semibold">{{ r.get_kind_display }} · ₱{{ r.refund_amount|floatformat:"2g" }}</span>
+              <span class="rounded-full px-3 py-1 text-sm font-semibold
+                {% if r.status == 'refunded' or r.status == 'approved' %}bg-green-100 text-green-700
+                {% elif r.status == 'rejected' %}bg-red-100 text-red-700
+                {% else %}bg-amber-100 text-amber-800{% endif %}">{{ r.get_status_display }}</span>
+            </div>
+            <p class="mt-1 text-sm text-neutral-600">
+              {% for l in r.lines.all %}{{ l.quantity }} × {{ l.product_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            </p>
+            <p class="text-sm text-neutral-600">Reason: {{ r.get_reason_display }} · Sent {{ r.created_at|date:"M j, Y" }}</p>
+            {% if r.admin_note %}<p class="mt-1 text-sm"><strong>Shop note:</strong> {{ r.admin_note }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <!-- Cancel / return / refund -->
+  {% if order.can_cancel or order.status == 'completed' %}
+    <div class="mt-4 rounded-2xl border border-haven-navy/30 p-5 text-left">
+      <h2 class="text-lg font-semibold text-haven-navy">Need to change something?</h2>
+
+      {% if order.can_cancel %}
+        <details class="mt-3 rounded-xl border border-red-200 bg-red-50/50 p-4">
+          <summary class="cursor-pointer font-semibold text-red-700">Cancel this order</summary>
+          <form method="post" action="{% url 'order_cancel' order.pk %}" class="mt-3 space-y-3" onsubmit="return confirm('Cancel this order?');">
+            {% csrf_token %}
+            {% if order.payment_status == 'paid' or order.payment_status == 'submitted' %}
+              <p class="text-sm text-neutral-700">You already sent a payment. After you cancel, we will refund ₱{{ order.total|floatformat:"2g" }} to your {{ order.get_payment_method_display }} account.</p>
+            {% else %}
+              <p class="text-sm text-neutral-700">The items will go back to stock. You will not be charged.</p>
+            {% endif %}
+            <div>
+              <label for="cancel-reason" class="text-sm font-semibold text-haven-navy">Reason <span class="font-normal">(optional)</span></label>
+              <input id="cancel-reason" type="text" name="reason" maxlength="200" class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-2.5 focus:outline-none focus:ring-2 focus:ring-haven-blue">
+            </div>
+            <button class="rounded-lg bg-red-600 px-6 py-2.5 font-semibold text-white hover:bg-red-700">Yes, cancel my order</button>
+          </form>
+        </details>
+      {% endif %}
+
+      {% if order.status == 'completed' %}
+        {% if order.can_return %}
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-haven-navy/20 bg-haven-fog/50 p-4">
+            <p class="text-sm text-neutral-700">Something wrong with your items? You can ask for a return or refund within {{ window_days }} days after your order is completed.</p>
+            <a href="{% url 'order_return' order.pk %}" class="rounded-lg bg-haven-navy px-6 py-2.5 font-semibold text-white hover:bg-haven-steel">Return / refund</a>
+          </div>
+        {% elif order.return_window_open %}
+          <p class="mt-3 text-sm text-neutral-600">You already sent a return or refund request for all items in this order.</p>
+        {% else %}
+          <p class="mt-3 text-sm text-neutral-600">The {{ window_days }}-day return and refund window for this order has closed.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="mt-8 flex flex-wrap justify-center gap-4">
+    <a href="{% url 'products' %}" class="rounded-lg bg-haven-navy px-8 py-3 text-xl font-semibold text-white hover:bg-haven-steel">Keep shopping</a>
+  </div>
 </section>
 {% endblock %}

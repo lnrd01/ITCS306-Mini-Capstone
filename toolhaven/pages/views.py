@@ -1,15 +1,18 @@
+from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
-from core.models import Order, Product
+from core.models import Order, Product, ReturnRequest
 from utils.cart import Cart
+from utils.orders import cancel_order
 
-from .forms import SignupForm, StyledAuthenticationForm
+from .forms import PaymentProofForm, ReturnRequestForm, SignupForm, StyledAuthenticationForm
 
 
 def home(request):
@@ -25,11 +28,33 @@ def contact(request):
 
 
 def products(request):
-    items = Product.objects.filter(is_active=True)
+    base = Product.objects.filter(is_active=True)
     q = request.GET.get("q", "").strip()
     if q:
-        items = items.filter(Q(name__icontains=q) | Q(description__icontains=q))
-    return render(request, "public/products.html", {"products": items, "q": q})
+        base = base.filter(Q(name__icontains=q) | Q(description__icontains=q) | Q(category__icontains=q))
+
+    counts = dict(base.order_by().values_list("category").annotate(n=Count("pk")))
+    names = sorted((c for c in counts if c), key=str.lower)
+
+    category = request.GET.get("category", "")
+    items = base
+    if category == "_none" and counts.get("", 0):
+        items = base.filter(category="")
+    elif category in names:
+        items = base.filter(category=category)
+    else:
+        category = ""
+
+    tabs = [("", "All", sum(counts.values()))]
+    tabs += [(name, name, counts[name]) for name in names]
+    if names and counts.get("", 0):
+        tabs.append(("_none", "Other", counts[""]))
+
+    return render(
+        request,
+        "public/products.html",
+        {"products": items, "q": q, "category": category, "tabs": tabs},
+    )
 
 
 @login_required
@@ -44,21 +69,114 @@ def checkout(request):
     if not rows:
         return redirect("cart")
     user = request.user
-    initial = {"name": "", "email": ""}
-    if user.is_authenticated:
-        initial = {"name": user.get_full_name() or user.get_username(), "email": user.email}
+    initial = {"name": user.get_full_name() or user.get_username(), "email": user.email}
     return render(request, "public/checkout.html", {"rows": rows, "total": total, "initial": initial})
 
 
-def order_success(request, pk):
-    order = get_object_or_404(Order.objects.prefetch_related("items"), pk=pk)
+def _customer_order(request, pk):
+    """Fetch an order the current visitor is allowed to see, or raise 404."""
+    order = get_object_or_404(Order.objects.prefetch_related("items", "return_requests__lines"), pk=pk)
     user = request.user
     allowed = request.session.get("last_order_id") == order.pk or (
         user.is_authenticated and (order.user_id == user.pk or user.is_staff)
     )
     if not allowed:
         raise Http404
-    return render(request, "public/order_success.html", {"order": order})
+    return order
+
+
+@login_required
+def order_success(request, pk):
+    return render(
+        request,
+        "public/order_success.html",
+        {"order": _customer_order(request, pk), "window_days": settings.RETURN_WINDOW_DAYS},
+    )
+
+
+@login_required
+def order_payment(request, pk):
+    """Step 2 of checkout for GCash and bank transfer: pay, then send the reference and receipt."""
+    order = _customer_order(request, pk)
+    Pay = Order.PaymentStatus
+    if (
+        not order.needs_online_payment
+        or order.status == Order.Status.CANCELLED
+        or order.payment_status in (Pay.SUBMITTED, Pay.PAID)
+    ):
+        return redirect("order_success", pk=order.pk)
+
+    form = PaymentProofForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        order.payment_reference = form.cleaned_data["reference_number"]
+        order.payment_proof = form.cleaned_data["proof"]
+        order.payment_status = Pay.SUBMITTED
+        order.is_seen = False  # alerts the admin
+        order.save(update_fields=["payment_reference", "payment_proof", "payment_status", "is_seen"])
+        return redirect("order_success", pk=order.pk)
+    return render(request, "public/payment.html", {"order": order, "form": form})
+
+
+@login_required
+@require_POST
+def order_cancel(request, pk):
+    """Buyers can cancel until the order is completed."""
+    order = _customer_order(request, pk)
+    if order.can_cancel:
+        cancel_order(order, request.POST.get("reason", ""), by_customer=True)
+    return redirect("order_success", pk=order.pk)
+
+
+@login_required
+def order_return(request, pk):
+    """Ask for a return and/or refund on a completed order."""
+    order = _customer_order(request, pk)
+    if not order.can_return:
+        return redirect("order_success", pk=order.pk)
+
+    form = ReturnRequestForm(request.POST or None, request.FILES or None, items=order.returnable_items())
+    if request.method == "POST" and form.is_valid():
+        lines = list(form.cleaned_data["lines"])
+        ret = ReturnRequest.objects.create(
+            order=order,
+            kind=form.cleaned_data["kind"],
+            reason=form.cleaned_data["reason"],
+            details=form.cleaned_data["details"].strip(),
+            photo=form.cleaned_data.get("photo") or "",
+            refund_amount=sum(line.subtotal for line in lines),
+        )
+        ret.lines.set(lines)
+        order.is_seen = False  # alerts the admin
+        order.save(update_fields=["is_seen"])
+        return redirect("order_success", pk=order.pk)
+    return render(
+        request,
+        "public/return_request.html",
+        {"order": order, "form": form, "window_days": settings.RETURN_WINDOW_DAYS},
+    )
+
+
+@login_required
+def my_orders(request):
+    mine = Order.objects.filter(user=request.user)
+    counts = dict(mine.order_by().values_list("status").annotate(n=Count("pk")))
+
+    status = request.GET.get("status", "")
+    labels = dict(Order.Status.choices)
+    if status not in labels:
+        status = ""
+
+    orders = mine.prefetch_related("items")
+    if status:
+        orders = orders.filter(status=status)
+
+    tabs = [("", "All", sum(counts.values()))]
+    tabs += [(value, label, counts.get(value, 0)) for value, label in Order.Status.choices]
+    return render(
+        request,
+        "public/my_orders.html",
+        {"orders": orders, "status": status, "status_label": labels.get(status, ""), "tabs": tabs},
+    )
 
 
 class ToolLoginView(LoginView):

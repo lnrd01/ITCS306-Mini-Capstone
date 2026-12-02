@@ -1,0 +1,82 @@
+{% extends "public/base.html" %}
+{% load site_content %}
+{% block title %}Pay for order {{ order.number }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="mx-auto grid max-w-5xl gap-10 px-6 py-12 lg:grid-cols-[1.2fr_1fr]">
+  <div>
+    <p class="text-lg font-semibold text-haven-steel">Step 2 of 2</p>
+    <h1 class="text-5xl font-bold text-haven-navy">Pay for order {{ order.number }}</h1>
+    <p class="mt-2 text-neutral-600">Your order is saved. We will process it after we confirm your payment.</p>
+
+    {% if order.payment_status == 'rejected' %}
+      <div class="mt-5 rounded-xl bg-red-50 px-5 py-4 text-red-700" role="alert">
+        <p class="font-semibold">Your last payment was not accepted.</p>
+        {% if order.payment_note %}<p class="mt-1 text-sm">Reason: {{ order.payment_note }}</p>{% endif %}
+        <p class="mt-1 text-sm">Please check the details and send your receipt again.</p>
+      </div>
+    {% endif %}
+
+    <!-- Step 1: where to send the money -->
+    <div class="mt-6 rounded-2xl bg-haven-navy p-6 text-white">
+      <p class="text-haven-mist">Amount to pay</p>
+      <p class="text-4xl font-bold">₱{{ order.total|floatformat:"2g" }}</p>
+
+      <h2 class="mt-6 text-xl font-semibold">1. Send your payment through {{ order.get_payment_method_display }}</h2>
+      {% if order.payment_method == 'GCASH' %}
+        <dl class="mt-3 space-y-2">
+          <div><dt class="text-sm text-haven-mist">Account name</dt><dd class="text-xl font-semibold">{% content 'payment.gcash_name' %}</dd></div>
+          <div><dt class="text-sm text-haven-mist">GCash number</dt><dd class="text-2xl font-semibold">{% content 'payment.gcash_number' %}</dd></div>
+        </dl>
+        {% content_image 'payment.gcash_qr' as qr %}
+        {% if qr %}<img src="{{ qr }}" alt="GCash QR code" class="mt-4 h-48 w-48 rounded-xl bg-white object-contain p-2">{% endif %}
+      {% else %}
+        <dl class="mt-3 space-y-2">
+          <div><dt class="text-sm text-haven-mist">Bank</dt><dd class="text-xl font-semibold">{% content 'payment.bank_name' %}</dd></div>
+          <div><dt class="text-sm text-haven-mist">Account name</dt><dd class="text-xl font-semibold">{% content 'payment.bank_account_name' %}</dd></div>
+          <div><dt class="text-sm text-haven-mist">Account number</dt><dd class="text-2xl font-semibold">{% content 'payment.bank_account_number' %}</dd></div>
+        </dl>
+      {% endif %}
+      <p class="mt-4 text-sm text-haven-mist">{% content 'payment.instructions' %}</p>
+    </div>
+
+    <!-- Step 2: send proof -->
+    <form method="post" enctype="multipart/form-data" class="mt-6 space-y-4">
+      {% csrf_token %}
+      <h2 class="text-xl font-semibold text-haven-navy">2. Send us your proof of payment</h2>
+      <div>
+        <label for="{{ form.reference_number.id_for_label }}" class="text-sm font-semibold text-haven-navy">Reference number</label>
+        <div class="mt-1">{{ form.reference_number }}</div>
+        {% for e in form.reference_number.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="{{ form.proof.id_for_label }}" class="text-sm font-semibold text-haven-navy">Screenshot of your receipt</label>
+        <div class="mt-2 rounded-2xl border border-haven-navy bg-[#d9d9de] p-4">{{ form.proof }}</div>
+        <p class="mt-1 text-xs text-neutral-500">JPG or PNG, up to 5 MB.</p>
+        {% for e in form.proof.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+      </div>
+      <button class="w-full rounded-lg bg-haven-navy py-3 text-xl font-semibold text-white hover:bg-haven-steel">I have paid, submit proof</button>
+    </form>
+  </div>
+
+  <aside class="h-fit rounded-2xl border border-haven-navy/30 p-6">
+    <h2 class="text-2xl font-semibold text-haven-navy">Order summary</h2>
+    <ul class="mt-4 divide-y divide-haven-navy/15">
+      {% for item in order.items.all %}
+        <li class="flex justify-between gap-4 py-3">
+          <span>{{ item.quantity }} × {{ item.product_name }}</span>
+          <span class="font-semibold">₱{{ item.subtotal|floatformat:"2g" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="mt-4 flex justify-between border-t border-haven-navy/30 pt-4 text-xl font-bold">
+      <span>Total</span><span>₱{{ order.total|floatformat:"2g" }}</span>
+    </div>
+    <p class="mt-4 text-sm text-neutral-600">You can come back later from <a href="{% url 'my_orders' %}" class="font-semibold text-haven-steel hover:underline">My orders</a> to finish paying.</p>
+    <form method="post" action="{% url 'order_cancel' order.pk %}" class="mt-4" onsubmit="return confirm('Cancel this order?');">
+      {% csrf_token %}
+      <button class="text-sm font-semibold text-red-600 hover:underline">Cancel this order</button>
+    </form>
+  </aside>
+</section>
+{% endblock %}

@@ -19,22 +19,125 @@
   </div>
 
   <div class="rounded-2xl border border-haven-navy/30 p-5">
-    <h2 class="text-xl font-semibold text-haven-navy">Status</h2>
+    <h2 class="text-xl font-semibold text-haven-navy">Order status</h2>
     <p class="mt-2">Now: <span class="font-bold uppercase text-haven-steel">{{ order.get_status_display }}</span></p>
     {% if order.status == 'cancelled' %}
       <p class="mt-3 text-sm text-neutral-600">This order was cancelled and its items were returned to stock.</p>
+      {% if order.cancel_reason %}<p class="mt-2 text-sm"><strong>Reason given:</strong> {{ order.cancel_reason }}</p>{% endif %}
     {% else %}
       <form method="post" class="mt-3 flex flex-wrap items-center gap-3">
         {% csrf_token %}
+        <input type="hidden" name="action" value="status">
         <select name="status" class="rounded-xl border border-haven-navy bg-[#d9d9de] px-4 py-2">
           {% for value, label in statuses %}<option value="{{ value }}" {% if value == order.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
         <button class="rounded-lg bg-haven-navy px-6 py-2 font-semibold text-white hover:bg-haven-steel">Update</button>
       </form>
-      <p class="mt-3 text-xs text-neutral-500">Cancelling returns the items to stock and cannot be undone.</p>
+      {% if order.payment_status == 'unpaid' or order.payment_status == 'submitted' or order.payment_status == 'rejected' %}
+        <p class="mt-3 text-xs text-amber-700">Confirm the payment first before moving this order to Processing or Completed.</p>
+      {% endif %}
+      <p class="mt-2 text-xs text-neutral-500">Cancelling returns the items to stock and cannot be undone.</p>
     {% endif %}
   </div>
 </div>
+
+<!-- Payment -->
+<div class="mt-6 rounded-2xl border p-5 {% if order.payment_status == 'submitted' %}border-amber-400 bg-amber-50{% else %}border-haven-navy/30{% endif %}">
+  <h2 class="text-xl font-semibold text-haven-navy">Payment</h2>
+  <div class="mt-3 grid gap-6 md:grid-cols-2">
+    <dl class="space-y-2">
+      <div><dt class="text-sm text-neutral-500">Method</dt><dd class="font-semibold">{{ order.get_payment_method_display }}</dd></div>
+      <div><dt class="text-sm text-neutral-500">Payment status</dt><dd class="font-bold uppercase text-haven-steel">{{ order.get_payment_status_display }}</dd></div>
+      <div><dt class="text-sm text-neutral-500">Amount</dt><dd class="font-semibold">₱{{ order.total|floatformat:"2g" }}</dd></div>
+      {% if order.payment_reference %}<div><dt class="text-sm text-neutral-500">Reference number</dt><dd class="font-semibold">{{ order.payment_reference }}</dd></div>{% endif %}
+      {% if order.paid_at %}<div><dt class="text-sm text-neutral-500">Confirmed</dt><dd>{{ order.paid_at|date:"M j, Y g:i A" }}</dd></div>{% endif %}
+      {% if order.payment_note %}<div><dt class="text-sm text-neutral-500">Rejection reason sent to buyer</dt><dd>{{ order.payment_note }}</dd></div>{% endif %}
+    </dl>
+
+    {% if order.payment_proof %}
+      <div>
+        <p class="text-sm text-neutral-500">Proof of payment</p>
+        <a href="{{ order.payment_proof.url }}" target="_blank"><img src="{{ order.payment_proof.url }}" alt="Proof of payment" class="mt-1 max-h-72 rounded-xl border border-haven-navy/30 object-contain"></a>
+        <p class="mt-1 text-xs text-neutral-500">Click the picture to open it full size.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if order.payment_status == 'refund_due' %}
+    <div class="mt-5 rounded-xl border border-amber-400 bg-amber-50 p-4">
+      <p class="font-semibold text-amber-800">Refund due: ₱{{ order.total|floatformat:"2g" }} to {{ order.customer_name }} via {{ order.get_payment_method_display }}</p>
+      <p class="mt-1 text-sm text-neutral-600">The buyer cancelled after sending payment. Send the money back, then press the button.</p>
+      <form method="post" class="mt-3" onsubmit="return confirm('Did you already send the refund?');">
+        {% csrf_token %}<input type="hidden" name="action" value="mark_refunded">
+        <button class="rounded-lg bg-green-600 px-6 py-2 font-semibold text-white hover:bg-green-700">Mark refunded</button>
+      </form>
+    </div>
+  {% elif order.payment_status == 'refunded' %}
+    <p class="mt-5 rounded-xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">The refund for this order was sent to the buyer.</p>
+  {% endif %}
+
+  {% if order.status != 'cancelled' and order.payment_status != 'cod' and order.payment_status != 'paid' %}
+    <div class="mt-5 flex flex-wrap items-start gap-4 border-t border-haven-navy/20 pt-4">
+      {% if order.payment_status == 'unpaid' %}
+        <p class="w-full text-sm text-neutral-600">The buyer has not sent proof yet. Only confirm if you already received the money.</p>
+      {% endif %}
+      <form method="post" onsubmit="return confirm('Confirm that you received this payment?');">
+        {% csrf_token %}<input type="hidden" name="action" value="confirm_payment">
+        <button class="rounded-lg bg-green-600 px-6 py-2 font-semibold text-white hover:bg-green-700">Confirm payment</button>
+      </form>
+      {% if order.payment_status == 'submitted' %}
+        <form method="post" class="flex flex-wrap items-center gap-2">
+          {% csrf_token %}<input type="hidden" name="action" value="reject_payment">
+          <input type="text" name="note" maxlength="300" placeholder="Reason (shown to the buyer)" class="w-64 rounded-xl border border-haven-navy bg-[#d9d9de] px-4 py-2">
+          <button class="rounded-lg bg-red-600 px-6 py-2 font-semibold text-white hover:bg-red-700">Reject payment</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% if order.return_requests.all %}
+<div class="mt-6 rounded-2xl border border-amber-400 bg-amber-50/50 p-5">
+  <h2 class="text-xl font-semibold text-haven-navy">Return / refund requests</h2>
+  <ul class="mt-4 space-y-4">
+    {% for r in order.return_requests.all %}
+      <li class="rounded-xl border border-haven-navy/20 bg-white p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-semibold">{{ r.get_kind_display }} · ₱{{ r.refund_amount|floatformat:"2g" }}</p>
+          <span class="rounded-full px-3 py-1 text-sm font-semibold
+            {% if r.status == 'refunded' or r.status == 'approved' %}bg-green-100 text-green-700
+            {% elif r.status == 'rejected' %}bg-red-100 text-red-700
+            {% else %}bg-amber-100 text-amber-800{% endif %}">{{ r.get_status_display }}</span>
+        </div>
+        <p class="mt-1 text-sm text-neutral-500">Sent {{ r.created_at|date:"M j, Y g:i A" }}</p>
+        <p class="mt-2"><strong>Items:</strong>
+          {% for l in r.lines.all %}{{ l.quantity }} × {{ l.product_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </p>
+        <p><strong>Reason:</strong> {{ r.get_reason_display }}</p>
+        {% if r.details %}<p class="mt-1 whitespace-pre-line text-neutral-700">{{ r.details }}</p>{% endif %}
+        {% if r.photo %}
+          <a href="{{ r.photo.url }}" target="_blank"><img src="{{ r.photo.url }}" alt="Photo from the buyer" class="mt-2 max-h-48 rounded-xl border border-haven-navy/30 object-contain"></a>
+        {% endif %}
+        {% if r.admin_note %}<p class="mt-2 text-sm"><strong>Your note:</strong> {{ r.admin_note }}</p>{% endif %}
+
+        {% if r.status == 'requested' or r.status == 'approved' %}
+          <form method="post" class="mt-3 flex flex-wrap items-center gap-2 border-t border-haven-navy/15 pt-3">
+            {% csrf_token %}
+            <input type="hidden" name="return_id" value="{{ r.pk }}">
+            <input type="text" name="note" maxlength="300" placeholder="Note to the buyer (optional)" class="w-64 rounded-xl border border-haven-navy bg-[#d9d9de] px-4 py-2">
+            {% if r.status == 'requested' %}
+              <button name="action" value="return_approve" class="rounded-lg bg-haven-navy px-5 py-2 font-semibold text-white hover:bg-haven-steel">Approve</button>
+            {% endif %}
+            <button name="action" value="return_reject" class="rounded-lg bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700">Reject</button>
+            <label class="flex items-center gap-1 text-sm"><input type="checkbox" name="restock" {% if r.kind == 'return' %}checked{% endif %}> Put items back in stock</label>
+            <button name="action" value="return_refunded" onclick="return confirm('Did you already send the refund?');" class="rounded-lg bg-green-600 px-5 py-2 font-semibold text-white hover:bg-green-700">Mark refunded</button>
+          </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
 
 <div class="mt-6 overflow-x-auto rounded-2xl border border-haven-navy/30">
   <table class="w-full min-w-[480px] text-left">

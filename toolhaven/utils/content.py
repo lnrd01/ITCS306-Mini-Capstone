@@ -14,10 +14,11 @@ PAGES = {
     "home": "Home",
     "about": "About",
     "contact": "Contact",
+    "payment": "Payment details",
     "site": "Navbar & footer",
 }
 
-PAGE_URL_NAMES = {"home": "home", "about": "about", "contact": "contact", "site": "home"}
+PAGE_URL_NAMES = {"home": "home", "about": "about", "contact": "contact", "payment": "products", "site": "home"}
 
 
 def fields():
@@ -49,6 +50,15 @@ def fields():
         {"key": "contact.form_title", "page": "contact", "label": "Form title", "kind": TEXT, "default": "Get in Touch"},
         {"key": "contact.form_intro", "page": "contact", "label": "Form intro", "kind": AREA,
          "default": "Have a question or feedback? Fill out the form below and let us know how we can help."},
+        # Payment details (shown to buyers who pay by GCash or bank transfer)
+        {"key": "payment.gcash_name", "page": "payment", "label": "GCash account name", "kind": TEXT, "default": "Your GCash account name"},
+        {"key": "payment.gcash_number", "page": "payment", "label": "GCash number", "kind": TEXT, "default": "09XX - XXX - XXXX"},
+        {"key": "payment.gcash_qr", "page": "payment", "label": "GCash QR code (optional)", "kind": IMAGE, "default": None},
+        {"key": "payment.bank_name", "page": "payment", "label": "Bank name", "kind": TEXT, "default": "Your Bank"},
+        {"key": "payment.bank_account_name", "page": "payment", "label": "Bank account name", "kind": TEXT, "default": "Your Account Name"},
+        {"key": "payment.bank_account_number", "page": "payment", "label": "Bank account number", "kind": TEXT, "default": "0000 0000 0000"},
+        {"key": "payment.instructions", "page": "payment", "label": "Instructions for buyers", "kind": AREA,
+         "default": "Send the exact amount, then enter your reference number and upload a screenshot of your receipt. We will check it and start processing your order."},
         # Site-wide
         {"key": "site.name", "page": "site", "label": "Shop name", "kind": TEXT, "default": settings.SITE_NAME},
         {"key": "site.logo", "page": "site", "label": "Logo", "kind": IMAGE, "default": "img/logo.png"},
@@ -81,4 +91,6 @@ def get_image_url(request, key):
     if row and row.image:
         return row.image.url
     field = field_map().get(key)
-    return static(field["default"]) if field else ""
+    if not field or not field["default"]:
+        return ""
+    return static(field["default"])

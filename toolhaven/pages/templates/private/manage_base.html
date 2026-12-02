@@ -12,6 +12,7 @@
     <div class="flex items-center gap-4 text-sm">
       <a href="{% url 'home' %}" class="hover:text-haven-sky">View site</a>
       <span class="hidden text-haven-mist sm:inline">{{ user.get_username }}</span>
+      {% include "public/notification_bell.html" %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}
         <button class="rounded-lg bg-haven-fog px-4 py-1.5 font-semibold text-haven-navy hover:bg-white">Log out</button>
       </form>
@@ -22,9 +23,9 @@
 
 {% block content %}
 {% with n=request.resolver_match.url_name %}
-<div class="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 md:flex-row lg:px-8">
-  <aside class="shrink-0 md:w-56">
-    <nav class="flex gap-2 overflow-x-auto md:flex-col" aria-label="Admin">
+<div class="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 lg:flex-row lg:px-8">
+  <aside class="shrink-0 lg:w-56">
+    <nav class="flex gap-2 overflow-x-auto lg:flex-col" aria-label="Admin">
       {% url 'manage_dashboard' as u_dash %}
       <a href="{{ u_dash }}" class="whitespace-nowrap rounded-lg px-4 py-2.5 font-semibold {% if n == 'manage_dashboard' %}bg-haven-navy text-white{% else %}bg-haven-fog text-haven-navy hover:bg-haven-mist{% endif %}">Dashboard</a>
       <a href="{% url 'manage_orders' %}" class="flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 font-semibold {% if n == 'manage_orders' or n == 'manage_order' %}bg-haven-navy text-white{% else %}bg-haven-fog text-haven-navy hover:bg-haven-mist{% endif %}">
@@ -53,4 +54,4 @@
 {% endblock %}
 
 {% block footer %}{% endblock %}
-{% block scripts %}<script src="{% static 'js/manage.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/manage.js' %}"></script><script src="{% static 'js/notifications.js' %}"></script>{% endblock %}

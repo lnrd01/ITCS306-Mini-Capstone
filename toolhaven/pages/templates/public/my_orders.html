@@ -1,0 +1,56 @@
+{% extends "public/base.html" %}
+{% block title %}My orders | {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-4xl px-6 py-12">
+  <h1 class="text-5xl font-bold text-haven-navy">My orders</h1>
+
+  <!-- Sort by status -->
+  <div class="mt-6 flex flex-wrap gap-2">
+    {% for value, label, count in tabs %}
+      <a href="{% if value %}?status={{ value }}{% else %}{% url 'my_orders' %}{% endif %}"
+         class="rounded-full px-4 py-1.5 text-sm font-semibold {% if status == value %}bg-haven-navy text-white{% else %}bg-haven-fog text-haven-navy hover:bg-haven-mist{% endif %}">
+        {{ label }} <span class="ml-1 opacity-70">{{ count }}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if orders %}
+    <ul class="mt-6 space-y-4">
+      {% for o in orders %}
+        <li class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-haven-navy/30 p-5">
+          <div class="min-w-0">
+            <a href="{% url 'order_success' o.pk %}" class="text-xl font-semibold text-haven-steel hover:underline">Order {{ o.number }}</a>
+            <p class="text-sm text-neutral-600">{{ o.created_at|date:"M j, Y g:i A" }} · {{ o.items.all|length }} item{{ o.items.all|length|pluralize }}</p>
+            <p class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+              <span class="rounded-full px-3 py-1 font-semibold
+                {% if o.status == 'completed' %}bg-green-100 text-green-700
+                {% elif o.status == 'cancelled' %}bg-red-100 text-red-700
+                {% elif o.status == 'processing' %}bg-haven-sky/30 text-haven-steel
+                {% else %}bg-amber-100 text-amber-800{% endif %}">{{ o.get_status_display }}</span>
+              <span class="text-neutral-600">{{ o.get_payment_method_display }}</span>
+              <span class="rounded-full px-3 py-1 font-semibold
+                {% if o.payment_status == 'paid' or o.payment_status == 'refunded' %}bg-green-100 text-green-700
+                {% elif o.payment_status == 'submitted' or o.payment_status == 'refund_due' %}bg-amber-100 text-amber-800
+                {% elif o.payment_status == 'unpaid' or o.payment_status == 'rejected' %}bg-red-100 text-red-700
+                {% else %}bg-haven-fog text-haven-navy{% endif %}">{{ o.get_payment_status_display }}</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-4">
+            <span class="text-xl font-bold">₱{{ o.total|floatformat:"2g" }}</span>
+            {% if o.can_pay %}
+              <a href="{% url 'order_payment' o.pk %}" class="rounded-lg bg-haven-blue px-5 py-2 font-semibold text-white hover:bg-haven-steel">Pay now</a>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif status %}
+    <p class="mt-8 text-lg text-neutral-600">You have no {{ status_label|lower }} orders.</p>
+    <a href="{% url 'my_orders' %}" class="mt-4 inline-block font-semibold text-haven-steel hover:underline">Show all orders</a>
+  {% else %}
+    <p class="mt-8 text-lg text-neutral-600">You have no orders yet.</p>
+    <a href="{% url 'products' %}" class="mt-4 inline-block rounded-lg bg-haven-navy px-8 py-3 text-xl font-semibold text-white hover:bg-haven-steel">Shop now</a>
+  {% endif %}
+</section>
+{% endblock %}

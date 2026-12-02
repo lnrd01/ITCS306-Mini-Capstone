@@ -97,3 +97,6 @@ SITE_EMAIL = os.getenv("SITE_EMAIL", "Your Email Address")
 
 # A product with this many items or fewer counts as low stock
 LOW_STOCK_THRESHOLD = int(os.getenv("LOW_STOCK_THRESHOLD", "5"))
+
+# Buyers can ask for a return or refund this many days after an order is completed
+RETURN_WINDOW_DAYS = int(os.getenv("RETURN_WINDOW_DAYS", "7"))

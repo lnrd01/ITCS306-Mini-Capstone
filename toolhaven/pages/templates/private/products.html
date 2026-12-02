@@ -16,7 +16,7 @@
 <div class="mt-6 overflow-x-auto rounded-2xl border border-haven-navy/30">
   <table class="w-full min-w-[720px] text-left">
     <thead class="bg-haven-navy text-white">
-      <tr><th class="p-3">Product</th><th class="p-3">Price</th><th class="p-3">Stock</th><th class="p-3">Shop</th><th class="p-3"></th></tr>
+      <tr><th class="p-3">Product</th><th class="p-3">Category</th><th class="p-3">Price</th><th class="p-3">Stock</th><th class="p-3">Shop</th><th class="p-3"></th></tr>
     </thead>
     <tbody class="divide-y divide-haven-navy/15">
       {% for p in products %}
@@ -29,6 +29,7 @@
               <span class="font-semibold">{{ p.name }}</span>
             </div>
           </td>
+          <td class="p-3">{% if p.category %}<span class="rounded-full bg-haven-sky/30 px-3 py-0.5 text-xs font-semibold text-haven-steel">{{ p.category }}</span>{% else %}<span class="text-neutral-400">-</span>{% endif %}</td>
           <td class="p-3">₱{{ p.price|floatformat:"2g" }}</td>
           <td class="p-3">
             <form data-stock-form data-product-id="{{ p.pk }}" class="flex items-center gap-2">
@@ -47,7 +48,7 @@
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="p-6 text-neutral-500">{% if q %}No products match "{{ q }}".{% else %}No products yet. Add your first one.{% endif %}</td></tr>
+        <tr><td colspan="6" class="p-6 text-neutral-500">{% if q %}No products match "{{ q }}".{% else %}No products yet. Add your first one.{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -69,6 +69,10 @@ class Order(models.Model):
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Cancelled"
 
+    class DeliveryMethod(models.TextChoices):
+        DELIVERY = "DELIVERY", "Delivery"
+        PICKUP = "PICKUP", "Pick up"
+
     class PaymentMethod(models.TextChoices):
         COD = "COD", "Cash on Delivery"
         GCASH = "GCASH", "GCash"
@@ -94,6 +98,7 @@ class Order(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     is_seen = models.BooleanField(default=False, help_text="Set once an admin opens the order")
+    delivery_method = models.CharField(max_length=8, choices=DeliveryMethod.choices, default=DeliveryMethod.DELIVERY)
     payment_method = models.CharField(max_length=5, choices=PaymentMethod.choices, default=PaymentMethod.COD)
     payment_status = models.CharField(max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.COD)
     payment_reference = models.CharField(max_length=60, blank=True)
@@ -113,6 +118,23 @@ class Order(models.Model):
     @property
     def number(self):
         return f"#{self.pk:04d}"
+
+    @property
+    def is_pickup(self):
+        return self.delivery_method == self.DeliveryMethod.PICKUP
+
+    @property
+    def payment_method_text(self):
+        """Same as the payment method name, but cash orders say "pickup" instead of "delivery" when picked up."""
+        if self.payment_method == self.PaymentMethod.COD and self.is_pickup:
+            return "Cash on Pickup"
+        return self.get_payment_method_display()
+
+    @property
+    def payment_status_text(self):
+        if self.payment_status == self.PaymentStatus.COD and self.is_pickup:
+            return "Pay on pickup"
+        return self.get_payment_status_display()
 
     @property
     def needs_online_payment(self):

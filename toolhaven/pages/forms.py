@@ -1,11 +1,11 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm
 from django.contrib.auth.models import User
 
 from core.models import OrderItem, Product, ReturnRequest
 
 INPUT_CLASSES = (
-    "w-full rounded-2xl border border-haven-navy bg-[#cdcdd1] px-5 py-3 text-lg "
+    "w-full rounded-2xl border border-haven-navy bg-[#cdcdd1] px-4 py-2.5 text-base sm:px-5 sm:py-3 sm:text-lg "
     "placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-haven-blue"
 )
 
@@ -109,3 +109,20 @@ class ReturnRequestForm(forms.Form):
         if photo and photo.size > 5 * 1024 * 1024:
             raise forms.ValidationError("Image is too big. Use a file under 5 MB.")
         return photo
+
+
+class StyledPasswordResetForm(PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].widget.attrs.update(
+            {"class": INPUT_CLASSES, "placeholder": "Enter your email address", "autocomplete": "email"}
+        )
+
+
+class StyledSetPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = INPUT_CLASSES
+        self.fields["new_password1"].widget.attrs["placeholder"] = "Enter your new password"
+        self.fields["new_password2"].widget.attrs["placeholder"] = "Enter it again"

@@ -28,12 +28,12 @@
                 {% elif o.status == 'cancelled' %}bg-red-100 text-red-700
                 {% elif o.status == 'processing' %}bg-haven-sky/30 text-haven-steel
                 {% else %}bg-amber-100 text-amber-800{% endif %}">{{ o.get_status_display }}</span>
-              <span class="text-neutral-600">{{ o.get_payment_method_display }}</span>
+              <span class="text-neutral-600">{{ o.get_delivery_method_display }} · {{ o.payment_method_text }}</span>
               <span class="rounded-full px-3 py-1 font-semibold
                 {% if o.payment_status == 'paid' or o.payment_status == 'refunded' %}bg-green-100 text-green-700
                 {% elif o.payment_status == 'submitted' or o.payment_status == 'refund_due' %}bg-amber-100 text-amber-800
                 {% elif o.payment_status == 'unpaid' or o.payment_status == 'rejected' %}bg-red-100 text-red-700
-                {% else %}bg-haven-fog text-haven-navy{% endif %}">{{ o.get_payment_status_display }}</span>
+                {% else %}bg-haven-fog text-haven-navy{% endif %}">{{ o.payment_status_text }}</span>
             </p>
           </div>
           <div class="flex items-center gap-4">

@@ -104,7 +104,7 @@
   </header>
   {% endblock %}
 
-  <main class="flex-1">
+  <main class="flex-1 {% block main_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
 

@@ -1,12 +1,13 @@
 {% extends "public/base.html" %}
 {% load static site_content %}
 {% block title %}{{ site_name }}{% endblock %}
+{% block main_class %}flex flex-col{% endblock %}
 
 {% block content %}
 
 <!-- Hero -->
-<section class="overflow-hidden rounded-bl-3xl bg-gradient-to-r from-haven-mist to-[#8097af]">
-  <div class="grid min-h-[480px] lg:grid-cols-[1.15fr_1fr]">
+<section class="flex flex-1 flex-col overflow-hidden bg-gradient-to-r from-haven-mist to-[#8097af]">
+  <div class="grid min-h-[480px] flex-1 lg:grid-cols-[1.15fr_1fr]">
     <div class="flex flex-col items-center justify-center px-6 py-14 text-center md:px-12">
       <h1 class="text-5xl font-bold md:text-6xl">{% content 'home.hero_title' %}</h1>
       <p class="mt-6 max-w-xl text-lg">{% content 'home.hero_text' %}</p>
@@ -15,8 +16,8 @@
         <a href="{% url 'contact' %}" class="rounded-lg bg-haven-fog px-9 py-3 text-xl font-semibold text-haven-navy hover:bg-white">{% content 'home.contact_button' %}</a>
       </div>
     </div>
-    <div class="h-64 overflow-hidden rounded-t-[50%] bg-haven-fog md:h-80 lg:h-auto lg:rounded-t-none lg:rounded-l-[50%]">
-      <img src="{% content_image 'home.hero_image' %}" alt="Assorted hand tools" class="h-full w-full object-cover object-right">
+    <div class="hidden overflow-hidden bg-haven-fog lg:block lg:h-auto lg:rounded-l-[50%]">
+      <img src="{% content_image 'home.hero_image' %}" alt="Assorted hand tools" class="h-full w-full object-fill object-right">
     </div>
   </div>
 </section>

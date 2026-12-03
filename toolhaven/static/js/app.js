@@ -141,6 +141,24 @@
       radio.addEventListener('change', updateLabel);
     });
 
+    // Delivery or pick up: hide the address box and show the store address for pick up
+    const addressField = document.getElementById('address-field');
+    const pickupInfo = document.getElementById('pickup-info');
+    const codTitle = document.getElementById('cod-title');
+    const codDesc = document.getElementById('cod-desc');
+    const updateDelivery = () => {
+      const picked = checkoutForm.querySelector('input[name="delivery_method"]:checked');
+      const pickup = !!picked && picked.value === 'PICKUP';
+      if (addressField) addressField.classList.toggle('hidden', pickup);
+      if (pickupInfo) pickupInfo.classList.toggle('hidden', !pickup);
+      if (codTitle) codTitle.textContent = pickup ? 'Cash on Pickup' : 'Cash on Delivery (COD)';
+      if (codDesc) codDesc.textContent = pickup ? 'Pay in cash when you pick up your order.' : 'Pay when your order arrives.';
+    };
+    checkoutForm.querySelectorAll('input[name="delivery_method"]').forEach((radio) => {
+      radio.addEventListener('change', updateDelivery);
+    });
+    updateDelivery();
+
     checkoutForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       status.classList.add('hidden');

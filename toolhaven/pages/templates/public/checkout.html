@@ -1,12 +1,11 @@
-```html
 {% extends "public/base.html" %}
 {% block title %}Checkout | {{ site_name }}{% endblock %}
 
 {% block content %}
-<section class="mx-auto grid max-w-5xl gap-10 px-6 py-12 md:grid-cols-[1.2fr_1fr]">
+<section class="mx-auto grid max-w-5xl gap-10 px-6 py-12 lg:grid-cols-[1.2fr_1fr]">
   <div>
     <h1 class="text-5xl font-bold text-haven-navy">Checkout</h1>
-    <p class="mt-2 text-neutral-600">Tell us where to deliver. We will contact you to confirm payment and delivery.</p>
+    <p class="mt-2 text-neutral-600">Tell us how you want to get your order. We will contact you to confirm payment and delivery.</p>
 
     <div id="checkout-status" class="mt-4 hidden rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"></div>
 
@@ -32,11 +31,43 @@
         <p data-error="phone" class="mt-1 hidden text-sm text-red-600"></p>
       </div>
 
+      <!-- Delivery Method -->
       <div>
+        <label class="text-sm font-semibold text-haven-navy">Delivery method</label>
+        <p class="mt-1 text-sm text-neutral-600">Choose how you want to receive your order.</p>
+
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-center gap-3 rounded-2xl border border-haven-navy bg-[#d9d9de] p-4 hover:ring-2 hover:ring-haven-blue">
+            <input type="radio" name="delivery_method" value="DELIVERY" checked class="h-5 w-5 accent-haven-navy">
+            <div>
+              <span class="font-semibold text-haven-navy">Delivery</span>
+              <p class="text-sm text-neutral-600">We bring your order to your address.</p>
+            </div>
+          </label>
+
+          <label class="flex cursor-pointer items-center gap-3 rounded-2xl border border-haven-navy bg-[#d9d9de] p-4 hover:ring-2 hover:ring-haven-blue">
+            <input type="radio" name="delivery_method" value="PICKUP" class="h-5 w-5 accent-haven-navy">
+            <div>
+              <span class="font-semibold text-haven-navy">Pick up</span>
+              <p class="text-sm text-neutral-600">Pick up your order at our store.</p>
+            </div>
+          </label>
+        </div>
+
+        <p data-error="delivery_method" class="mt-1 hidden text-sm text-red-600"></p>
+      </div>
+
+      <div id="address-field">
         <label for="address" class="text-sm font-semibold text-haven-navy">Delivery address</label>
         <textarea id="address" name="address" rows="3" autocomplete="street-address"
                   class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-haven-blue"></textarea>
         <p data-error="address" class="mt-1 hidden text-sm text-red-600"></p>
+      </div>
+
+      <div id="pickup-info" class="hidden rounded-2xl border border-haven-navy/30 bg-haven-sky/10 p-4">
+        <p class="text-sm font-semibold text-haven-navy">Pick up at our store</p>
+        <p class="mt-1 text-lg text-haven-navy">{{ site_address }}</p>
+        <p class="mt-1 text-sm text-neutral-600">We will contact you when your order is ready for pick up.</p>
       </div>
 
       <div>
@@ -55,8 +86,8 @@
           <label class="flex cursor-pointer items-center gap-3 rounded-2xl border border-haven-navy bg-[#d9d9de] p-4 hover:ring-2 hover:ring-haven-blue">
             <input type="radio" name="payment_method" value="COD" required class="h-5 w-5 accent-haven-navy">
             <div>
-              <span class="font-semibold text-haven-navy">Cash on Delivery (COD)</span>
-              <p class="text-sm text-neutral-600">Pay when your order arrives.</p>
+              <span id="cod-title" class="font-semibold text-haven-navy">Cash on Delivery (COD)</span>
+              <p id="cod-desc" class="text-sm text-neutral-600">Pay when your order arrives.</p>
             </div>
           </label>
 
@@ -103,4 +134,3 @@
   </aside>
 </section>
 {% endblock %}
-```

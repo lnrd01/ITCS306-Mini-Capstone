@@ -1,7 +1,15 @@
-from django.contrib.auth.views import LogoutView
-from django.urls import path
+from django.conf import settings
+from django.contrib.auth.views import (
+    LogoutView,
+    PasswordResetCompleteView,
+    PasswordResetConfirmView,
+    PasswordResetDoneView,
+    PasswordResetView,
+)
+from django.urls import path, reverse_lazy
 
 from . import admin_views, views
+from .forms import StyledPasswordResetForm, StyledSetPasswordForm
 
 urlpatterns = [
     # Public
@@ -19,6 +27,38 @@ urlpatterns = [
     path("login/", views.ToolLoginView.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("signup/", views.signup, name="signup"),
+    # Forgot password: email a reset link, then let the user choose a new password
+    path(
+        "forgot-password/",
+        PasswordResetView.as_view(
+            template_name="auth/password_reset.html",
+            form_class=StyledPasswordResetForm,
+            email_template_name="auth/password_reset_email.txt",
+            subject_template_name="auth/password_reset_subject.txt",
+            extra_email_context={"shop_name": settings.SITE_NAME},
+            success_url=reverse_lazy("password_reset_done"),
+        ),
+        name="password_reset",
+    ),
+    path(
+        "forgot-password/sent/",
+        PasswordResetDoneView.as_view(template_name="auth/password_reset_done.html"),
+        name="password_reset_done",
+    ),
+    path(
+        "reset/<uidb64>/<token>/",
+        PasswordResetConfirmView.as_view(
+            template_name="auth/password_reset_confirm.html",
+            form_class=StyledSetPasswordForm,
+            success_url=reverse_lazy("password_reset_complete"),
+        ),
+        name="password_reset_confirm",
+    ),
+    path(
+        "reset/done/",
+        PasswordResetCompleteView.as_view(template_name="auth/password_reset_complete.html"),
+        name="password_reset_complete",
+    ),
     # Staff only
     path("manage/", admin_views.dashboard, name="manage_dashboard"),
     path("manage/products/", admin_views.products_list, name="manage_products"),

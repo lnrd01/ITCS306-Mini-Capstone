@@ -41,7 +41,7 @@ To make another admin: open `/admin/`, edit the user, tick "Staff status".
 - Contact form -> POST /api/contact/ -> saved as Contact Messages in admin
 - Products page with search, Add to cart (session cart, stock checked)
 - Cart page: + / - / remove, total, then Checkout (saves an order and lowers stock)
-- Sign up, Log in, Log out (Django auth)
+- Sign up, Log in, Log out (Django auth), and "Forgot password?" (emails a reset link that works for 1 hour; see `.env.example` to send real emails)
 - Buyers can cancel an order until it is completed, and ask for a return or refund within 7 days after completion (change `RETURN_WINDOW_DAYS` in `.env`)
 - Notification bell for logged-in users: buyers get order and payment updates (payment confirmed or rejected, order processing, completed, cancelled). Admins see new orders, payments to verify, low stock and unread messages
 - Address / phone / email come from `.env`

@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from core.models import Order, Product, ReturnRequest
 from utils.cart import Cart
+from utils.content import get_text
 from utils.orders import cancel_order
 
 from .forms import PaymentProofForm, ReturnRequestForm, SignupForm, StyledAuthenticationForm
@@ -183,6 +184,12 @@ class ToolLoginView(LoginView):
     template_name = "auth/login.html"
     authentication_form = StyledAuthenticationForm
     redirect_authenticated_user = True
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Django's LoginView sets site_name to the web address; use the shop name instead.
+        context["site_name"] = get_text(self.request, "site.name")
+        return context
 
     def get_default_redirect_url(self):
         # Admins land on the dashboard, customers on the home page.

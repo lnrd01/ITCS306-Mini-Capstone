@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from core.models import ContactMessage, Notification, Order, OrderItem, Product, ReturnRequest
 from utils.cart import Cart
+from utils.content import get_text
 from utils.http import read_json
 from utils.permissions import login_api, staff_api
 
@@ -158,6 +159,7 @@ def checkout(request):
     address = str(data.get("address", "")).strip()
     notes = str(data.get("notes", "")).strip()
     method = str(data.get("payment_method", "")).strip().upper()
+    delivery = str(data.get("delivery_method", "DELIVERY")).strip().upper()
 
     errors = {}
     if not name:
@@ -175,7 +177,9 @@ def checkout(request):
         errors["phone"] = "Please enter a phone number so we can reach you."
     elif not PHONE_RE.match(phone):
         errors["phone"] = "Enter a valid phone number."
-    if len(address) < 5:
+    if delivery not in Order.DeliveryMethod.values:
+        errors["delivery_method"] = "Please choose delivery or pick up."
+    elif delivery == Order.DeliveryMethod.DELIVERY and len(address) < 5:
         errors["address"] = "Please enter your delivery address."
     if len(notes) > 1000:
         errors["notes"] = "Notes are too long (1000 characters max)."
@@ -183,6 +187,10 @@ def checkout(request):
         errors["payment_method"] = "Please choose how you want to pay."
     if errors:
         return _error("Please fix the highlighted fields.", errors=errors)
+
+    if delivery == Order.DeliveryMethod.PICKUP:
+        # Keep a copy of the store address as it was when the order was placed.
+        address = f"Pick up at our store: {get_text(request, 'contact.address')}"
 
     cart = Cart(request)
     rows, _ = cart.rows()
@@ -209,6 +217,7 @@ def checkout(request):
             address=address,
             notes=notes,
             total=total,
+            delivery_method=delivery,
             payment_method=method,
             # Online payments only reach the admin once the buyer submits proof of payment.
             payment_status=(

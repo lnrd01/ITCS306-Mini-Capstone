@@ -1,0 +1,66 @@
+{% extends "account/base_account.html" %}
+{% block account_title %}Account information{% endblock %}
+
+{% block account %}
+<h1 class="text-4xl font-bold text-haven-navy">Account information</h1>
+<p class="mt-1 text-neutral-600">Your details are filled in for you at checkout.</p>
+
+<div class="mt-6 grid gap-4 sm:grid-cols-3">
+  <a href="{% url 'my_orders' %}" class="rounded-2xl border border-haven-navy/30 p-5 hover:bg-haven-fog/40 bg-haven-ice shadow-sm">
+    <p class="text-sm text-neutral-500">Total orders</p>
+    <p class="mt-1 text-3xl font-bold text-haven-navy">{{ stats.total }}</p>
+  </a>
+  <a href="{% url 'my_orders' %}?status=processing" class="rounded-2xl border border-haven-navy/30 p-5 hover:bg-haven-fog/40 bg-haven-ice shadow-sm">
+    <p class="text-sm text-neutral-500">Active orders</p>
+    <p class="mt-1 text-3xl font-bold text-[#2f6094]">{{ stats.active }}</p>
+  </a>
+  <a href="{% url 'my_orders' %}?status=completed" class="rounded-2xl border border-haven-navy/30 p-5 hover:bg-haven-fog/40 bg-haven-ice shadow-sm">
+    <p class="text-sm text-neutral-500">Completed</p>
+    <p class="mt-1 text-3xl font-bold text-green-700">{{ stats.completed }}</p>
+  </a>
+</div>
+
+<form method="post" class="mt-6 rounded-2xl border border-haven-navy/30 p-5 sm:p-6 bg-haven-ice shadow-sm">
+  {% csrf_token %}
+  <dl class="grid gap-4 sm:grid-cols-2">
+    <div class="rounded-xl bg-haven-fog/50 p-4">
+      <dt class="text-sm text-neutral-500">Username</dt>
+      <dd class="mt-1 font-semibold">{{ user.get_username }}</dd>
+    </div>
+    <div class="rounded-xl bg-haven-fog/50 p-4">
+      <dt class="text-sm text-neutral-500">Member since</dt>
+      <dd class="mt-1 font-semibold">{{ user.date_joined|date:"F j, Y" }}</dd>
+    </div>
+  </dl>
+
+  <div class="mt-5 grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="{{ form.first_name.id_for_label }}" class="text-sm font-semibold text-haven-navy">First name</label>
+      <div class="mt-1">{{ form.first_name }}</div>
+      {% for e in form.first_name.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+    </div>
+    <div>
+      <label for="{{ form.last_name.id_for_label }}" class="text-sm font-semibold text-haven-navy">Last name</label>
+      <div class="mt-1">{{ form.last_name }}</div>
+      {% for e in form.last_name.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+    </div>
+    <div>
+      <label for="{{ form.email.id_for_label }}" class="text-sm font-semibold text-haven-navy">Email address</label>
+      <div class="mt-1">{{ form.email }}</div>
+      {% for e in form.email.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+    </div>
+    <div>
+      <label for="{{ form.phone.id_for_label }}" class="text-sm font-semibold text-haven-navy">Phone number</label>
+      <div class="mt-1">{{ form.phone }}</div>
+      {% for e in form.phone.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="sm:col-span-2">
+      <label for="{{ form.address.id_for_label }}" class="text-sm font-semibold text-haven-navy">Delivery address</label>
+      <div class="mt-1">{{ form.address }}</div>
+      {% for e in form.address.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+    </div>
+  </div>
+
+  <button class="mt-6 rounded-lg bg-haven-navy px-8 py-3 text-lg font-semibold text-white hover:bg-haven-steel">Save changes</button>
+</form>
+{% endblock %}

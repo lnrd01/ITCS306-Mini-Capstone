@@ -1,5 +1,13 @@
+import re
+
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    PasswordChangeForm,
+    PasswordResetForm,
+    SetPasswordForm,
+    UserCreationForm,
+)
 from django.contrib.auth.models import User
 
 from core.models import OrderItem, Product, ReturnRequest
@@ -124,5 +132,67 @@ class StyledSetPasswordForm(SetPasswordForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs["class"] = INPUT_CLASSES
+        self.fields["new_password1"].widget.attrs["placeholder"] = "Enter your new password"
+        self.fields["new_password2"].widget.attrs["placeholder"] = "Enter it again"
+
+
+PHONE_RE = re.compile(r"^[0-9+()\-\s]{7,20}$")
+
+
+class AccountForm(forms.Form):
+    first_name = forms.CharField(max_length=150, required=False)
+    last_name = forms.CharField(max_length=150, required=False)
+    email = forms.EmailField()
+    phone = forms.CharField(max_length=20, required=False)
+    address = forms.CharField(required=False, max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, *args, user, profile, **kwargs):
+        self.user = user
+        self.profile = profile
+        kwargs.setdefault(
+            "initial",
+            {
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "email": user.email,
+                "phone": profile.phone,
+                "address": profile.address,
+            },
+        )
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = INPUT_CLASSES
+        self.fields["phone"].widget.attrs["placeholder"] = "09XX - XXX - XXXX"
+        self.fields["address"].widget.attrs["placeholder"] = "House no., street, barangay, city"
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip()
+        if User.objects.filter(email__iexact=email).exclude(pk=self.user.pk).exists():
+            raise forms.ValidationError("This email is already used by another account.")
+        return email
+
+    def clean_phone(self):
+        phone = self.cleaned_data.get("phone", "").strip()
+        if phone and not PHONE_RE.match(phone):
+            raise forms.ValidationError("Enter a valid phone number or leave it blank.")
+        return phone
+
+    def save(self):
+        data = self.cleaned_data
+        self.user.first_name = data["first_name"].strip()
+        self.user.last_name = data["last_name"].strip()
+        self.user.email = data["email"]
+        self.user.save(update_fields=["first_name", "last_name", "email"])
+        self.profile.phone = data["phone"]
+        self.profile.address = data["address"].strip()
+        self.profile.save(update_fields=["phone", "address"])
+
+
+class StyledPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = INPUT_CLASSES
+        self.fields["old_password"].widget.attrs["placeholder"] = "Enter your current password"
         self.fields["new_password1"].widget.attrs["placeholder"] = "Enter your new password"
         self.fields["new_password2"].widget.attrs["placeholder"] = "Enter it again"

@@ -5,7 +5,7 @@
 {% block content %}
 <section class="mx-auto grid max-w-5xl gap-10 px-6 py-12 lg:grid-cols-[1.2fr_1fr]">
   <div>
-    <p class="text-lg font-semibold text-haven-steel">Step 2 of 2</p>
+    <p class="text-lg font-semibold text-[#2f6094]">Step 2 of 2</p>
     <h1 class="text-5xl font-bold text-haven-navy">Pay for order {{ order.number }}</h1>
     <p class="mt-2 text-neutral-600">Your order is saved. We will process it after we confirm your payment.</p>
 
@@ -59,7 +59,7 @@
     </form>
   </div>
 
-  <aside class="h-fit rounded-2xl border border-haven-navy/30 p-6">
+  <aside class="h-fit rounded-2xl border border-haven-navy/30 p-6 bg-haven-ice shadow-sm">
     <h2 class="text-2xl font-semibold text-haven-navy">Order summary</h2>
     <ul class="mt-4 divide-y divide-haven-navy/15">
       {% for item in order.items.all %}
@@ -72,7 +72,7 @@
     <div class="mt-4 flex justify-between border-t border-haven-navy/30 pt-4 text-xl font-bold">
       <span>Total</span><span>₱{{ order.total|floatformat:"2g" }}</span>
     </div>
-    <p class="mt-4 text-sm text-neutral-600">You can come back later from <a href="{% url 'my_orders' %}" class="font-semibold text-haven-steel hover:underline">My orders</a> to finish paying.</p>
+    <p class="mt-4 text-sm text-neutral-600">You can come back later from <a href="{% url 'my_orders' %}" class="font-semibold text-[#2f6094] hover:underline">My orders</a> to finish paying.</p>
     <form method="post" action="{% url 'order_cancel' order.pk %}" class="mt-4" onsubmit="return confirm('Cancel this order?');">
       {% csrf_token %}
       <button class="text-sm font-semibold text-red-600 hover:underline">Cancel this order</button>

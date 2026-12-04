@@ -1,19 +1,31 @@
+import logging
+import smtplib
+
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 
-from core.models import Order, Product, ReturnRequest
+from core.models import Notification, Order, Product, Profile, ReturnRequest
 from utils.cart import Cart
 from utils.content import get_text
 from utils.orders import cancel_order
 
-from .forms import PaymentProofForm, ReturnRequestForm, SignupForm, StyledAuthenticationForm
+from .forms import (
+    AccountForm,
+    PaymentProofForm,
+    ReturnRequestForm,
+    SignupForm,
+    StyledAuthenticationForm,
+    StyledPasswordChangeForm,
+)
 
 
 def home(request):
@@ -70,7 +82,13 @@ def checkout(request):
     if not rows:
         return redirect("cart")
     user = request.user
-    initial = {"name": user.get_full_name() or user.get_username(), "email": user.email}
+    profile = Profile.objects.filter(user=user).first()
+    initial = {
+        "name": user.get_full_name() or user.get_username(),
+        "email": user.email,
+        "phone": profile.phone if profile else "",
+        "address": profile.address if profile else "",
+    }
     return render(request, "public/checkout.html", {"rows": rows, "total": total, "initial": initial})
 
 
@@ -177,6 +195,66 @@ def my_orders(request):
         request,
         "public/my_orders.html",
         {"orders": orders, "status": status, "status_label": labels.get(status, ""), "tabs": tabs},
+    )
+
+
+@login_required
+def account(request):
+    """Account information page: see and edit name, email, phone and address."""
+    user = request.user
+    profile, _ = Profile.objects.get_or_create(user=user)
+    form = AccountForm(request.POST or None, user=user, profile=profile)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Your account information was saved.")
+        return redirect("account")
+
+    orders = Order.objects.filter(user=user)
+    stats = {
+        "total": orders.count(),
+        "active": orders.filter(status__in=[Order.Status.PENDING, Order.Status.PROCESSING]).count(),
+        "completed": orders.filter(status=Order.Status.COMPLETED).count(),
+    }
+    return render(request, "account/account.html", {"form": form, "stats": stats})
+
+
+logger = logging.getLogger(__name__)
+
+
+class ToolPasswordResetView(PasswordResetView):
+    """Same as Django's view, but a failed email shows a message instead of a crash page."""
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except (smtplib.SMTPException, OSError):
+            logger.exception("Could not send the password reset email")
+            form.add_error(
+                None,
+                "We could not send the email right now. Please try again later, "
+                "or ask the shop owner to check the email settings.",
+            )
+            return self.form_invalid(form)
+
+
+class ToolPasswordChangeView(SuccessMessageMixin, PasswordChangeView):
+    template_name = "account/password.html"
+    form_class = StyledPasswordChangeForm
+    success_url = reverse_lazy("account")
+    success_message = "Your password was changed."
+
+
+@login_required
+def account_notifications(request):
+    """All updates for the user. The button marks them as read."""
+    mine = Notification.objects.filter(user=request.user)
+    if request.method == "POST":
+        mine.filter(is_read=False).update(is_read=True)
+        return redirect("account_notifications")
+    return render(
+        request,
+        "account/notifications.html",
+        {"items": mine[:50], "unread": mine.filter(is_read=False).count()},
     )
 
 

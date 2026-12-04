@@ -2,7 +2,7 @@
 {% block manage_title %}{% if product %}Edit product{% else %}Add product{% endif %}{% endblock %}
 
 {% block manage %}
-<a href="{% url 'manage_products' %}" class="text-sm font-semibold text-haven-steel hover:underline">← Back to products</a>
+<a href="{% url 'manage_products' %}" class="text-sm font-semibold text-[#2f6094] hover:underline">← Back to products</a>
 <h1 class="mt-2 text-4xl font-bold text-haven-navy">{% if product %}Edit {{ product.name }}{% else %}Add product{% endif %}</h1>
 
 <form method="post" enctype="multipart/form-data" class="mt-6 max-w-2xl space-y-5">

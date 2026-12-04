@@ -26,7 +26,7 @@
 
       <div>
         <label for="phone" class="text-sm font-semibold text-haven-navy">Phone number</label>
-        <input id="phone" name="phone" type="tel" placeholder="09XX - XXX - XXXX" autocomplete="tel"
+        <input id="phone" name="phone" type="tel" value="{{ initial.phone }}" placeholder="09XX - XXX - XXXX" autocomplete="tel"
                class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-haven-blue">
         <p data-error="phone" class="mt-1 hidden text-sm text-red-600"></p>
       </div>
@@ -60,7 +60,7 @@
       <div id="address-field">
         <label for="address" class="text-sm font-semibold text-haven-navy">Delivery address</label>
         <textarea id="address" name="address" rows="3" autocomplete="street-address"
-                  class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-haven-blue"></textarea>
+                  class="mt-1 w-full rounded-2xl border border-haven-navy bg-[#d9d9de] px-5 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-haven-blue">{{ initial.address }}</textarea>
         <p data-error="address" class="mt-1 hidden text-sm text-red-600"></p>
       </div>
 
@@ -115,7 +115,7 @@
     </form>
   </div>
 
-  <aside class="h-fit rounded-2xl border border-haven-navy/30 p-6">
+  <aside class="h-fit rounded-2xl border border-haven-navy/30 p-6 bg-haven-ice shadow-sm">
     <h2 class="text-2xl font-semibold text-haven-navy">Order summary</h2>
     <ul class="mt-4 divide-y divide-haven-navy/15">
       {% for row in rows %}
@@ -130,7 +130,7 @@
       <span>Total</span><span>₱{{ total|floatformat:"2g" }}</span>
     </div>
 
-    <a href="{% url 'cart' %}" class="mt-4 inline-block text-sm font-semibold text-haven-steel hover:underline">Edit cart</a>
+    <a href="{% url 'cart' %}" class="mt-4 inline-block text-sm font-semibold text-[#2f6094] hover:underline">Edit cart</a>
   </aside>
 </section>
 {% endblock %}

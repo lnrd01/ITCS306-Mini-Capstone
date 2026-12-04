@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ContactMessage, Notification, Order, OrderItem, PageContent, Product, ReturnRequest
+from .models import ContactMessage, Notification, Order, OrderItem, PageContent, Product, Profile, ReturnRequest
 
 
 @admin.register(Product)
@@ -38,3 +38,4 @@ class OrderAdmin(admin.ModelAdmin):
 admin.site.register(PageContent)
 admin.site.register(Notification)
 admin.site.register(ReturnRequest)
+admin.site.register(Profile)

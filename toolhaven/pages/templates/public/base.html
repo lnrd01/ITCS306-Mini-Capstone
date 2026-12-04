@@ -25,7 +25,10 @@
               mist: '#a5c2e1',
               slate: '#7f95ac',
               fog: '#d9d9d9',
+              ice: '#f2f6fb',
             },
+            // Darker grays, so small text stays easy to read on the blue background
+            neutral: { 500: '#3d4854', 600: '#2c3742', 700: '#1f2933' },
           },
           fontFamily: { sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
         },
@@ -33,7 +36,7 @@
     };
   </script>
 </head>
-<body class="flex min-h-screen flex-col bg-white font-sans text-neutral-900 antialiased">
+<body class="flex min-h-screen flex-col bg-gradient-to-br from-[#d3e0ee] to-[#bccfe3] font-sans text-neutral-900 antialiased">
 
   {% block header %}
   <!-- Navbar -->
@@ -55,13 +58,10 @@
 
       <div class="flex items-center gap-3 lg:justify-self-end xl:gap-4">
         {% if user.is_authenticated %}
-          <a href="{% url 'my_orders' %}" class="hidden text-base font-semibold hover:text-haven-sky {% if user.is_staff %}xl:block{% else %}lg:block{% endif %} xl:text-lg">My orders</a>
-          {% if user.is_staff %}
-            <a href="{% url 'manage_dashboard' %}" class="relative hidden rounded-lg bg-haven-blue px-4 py-1.5 text-base font-semibold text-white hover:bg-haven-steel sm:block xl:px-5 xl:text-lg">
-              Dashboard
-              {% if new_order_count %}<span class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold">{{ new_order_count }}</span>{% endif %}
-            </a>
-          {% endif %}
+          <a href="{% url 'account' %}" class="relative hidden h-10 w-10 items-center justify-center hover:text-haven-sky sm:flex" aria-label="My account" title="My account">
+            <svg xmlns="http://www.w3.org/2000/svg" class="block h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+            {% if user.is_staff and new_order_count %}<span class="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">{{ new_order_count }}</span>{% endif %}
+          </a>
           <form method="post" action="{% url 'logout' %}" class="hidden sm:block">
             {% csrf_token %}
             <button class="rounded-lg bg-haven-fog px-4 py-1.5 text-base font-semibold text-haven-navy hover:bg-white xl:px-5 xl:text-lg">Log out</button>
@@ -90,8 +90,7 @@
         <li><a href="{% url 'about' %}">About</a></li>
         <li><a href="{% url 'products' %}">Products</a></li>
         <li><a href="{% url 'contact' %}">Contact</a></li>
-        {% if user.is_staff %}<li><a href="{% url 'manage_dashboard' %}">Dashboard</a></li>{% endif %}
-        {% if user.is_authenticated %}<li><a href="{% url 'my_orders' %}">My orders</a></li>{% endif %}
+        {% if user.is_authenticated %}<li><a href="{% url 'account' %}">My account</a></li><li><a href="{% url 'my_orders' %}">My orders</a></li>{% endif %}
         <li>
           {% if user.is_authenticated %}
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="font-semibold">Log out</button></form>
@@ -147,6 +146,6 @@
   </footer>
   {% endblock %}
 
-  {% block scripts %}<script src="{% static 'js/app.js' %}"></script><script src="{% static 'js/notifications.js' %}"></script>{% endblock %}
+  {% block scripts %}<script src="{% static 'js/app.js' %}"></script><script src="{% static 'js/notifications.js' %}"></script><script src="{% static 'js/password-rules.js' %}"></script>{% endblock %}
 </body>
 </html>

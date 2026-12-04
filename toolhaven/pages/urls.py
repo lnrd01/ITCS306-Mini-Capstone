@@ -4,7 +4,6 @@ from django.contrib.auth.views import (
     PasswordResetCompleteView,
     PasswordResetConfirmView,
     PasswordResetDoneView,
-    PasswordResetView,
 )
 from django.urls import path, reverse_lazy
 
@@ -24,13 +23,16 @@ urlpatterns = [
     path("order/<int:pk>/cancel/", views.order_cancel, name="order_cancel"),
     path("order/<int:pk>/return/", views.order_return, name="order_return"),
     path("my-orders/", views.my_orders, name="my_orders"),
+    path("account/", views.account, name="account"),
+    path("account/password/", views.ToolPasswordChangeView.as_view(), name="account_password"),
+    path("account/notifications/", views.account_notifications, name="account_notifications"),
     path("login/", views.ToolLoginView.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("signup/", views.signup, name="signup"),
     # Forgot password: email a reset link, then let the user choose a new password
     path(
         "forgot-password/",
-        PasswordResetView.as_view(
+        views.ToolPasswordResetView.as_view(
             template_name="auth/password_reset.html",
             form_class=StyledPasswordResetForm,
             email_template_name="auth/password_reset_email.txt",

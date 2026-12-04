@@ -1,0 +1,29 @@
+{% extends "account/base_account.html" %}
+{% block account_title %}Notifications{% endblock %}
+
+{% block account %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-4xl font-bold text-haven-navy">Notifications</h1>
+    <p class="mt-1 text-neutral-600">Updates about your orders and payments.</p>
+  </div>
+  {% if unread %}
+    <form method="post">{% csrf_token %}
+      <button class="rounded-lg bg-haven-fog px-4 py-2 font-semibold text-haven-navy hover:bg-haven-mist">Mark all as read ({{ unread }})</button>
+    </form>
+  {% endif %}
+</div>
+
+<ul class="mt-6 divide-y divide-haven-navy/15 overflow-hidden rounded-2xl border border-haven-navy/30 bg-haven-ice shadow-sm">
+  {% for n in items %}
+    <li>
+      {% if n.url %}<a href="{{ n.url }}" class="block p-4 hover:bg-haven-fog/40 {% if not n.is_read %}bg-haven-sky/10{% endif %}">{% else %}<div class="p-4 {% if not n.is_read %}bg-haven-sky/10{% endif %}">{% endif %}
+        <p class="{% if n.is_read %}text-neutral-700{% else %}font-semibold text-haven-navy{% endif %}">{{ n.message }}</p>
+        <p class="mt-1 text-xs text-neutral-500">{{ n.created_at|timesince }} ago</p>
+      {% if n.url %}</a>{% else %}</div>{% endif %}
+    </li>
+  {% empty %}
+    <li class="p-6 text-neutral-500">No updates yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

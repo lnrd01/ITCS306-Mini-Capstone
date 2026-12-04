@@ -43,6 +43,7 @@ To make another admin: open `/admin/`, edit the user, tick "Staff status".
 - Cart page: + / - / remove, total, then Checkout (saves an order and lowers stock)
 - Sign up, Log in, Log out (Django auth), and "Forgot password?" (emails a reset link that works for 1 hour; see `.env.example` to send real emails)
 - Buyers can cancel an order until it is completed, and ask for a return or refund within 7 days after completion (change `RETURN_WINDOW_DAYS` in `.env`)
+- Account area (person icon in the navbar): account information with a saved phone and address that fill in at checkout, My orders, Notifications, and Change password
 - Notification bell for logged-in users: buyers get order and payment updates (payment confirmed or rejected, order processing, completed, cancelled). Admins see new orders, payments to verify, low stock and unread messages
 - Address / phone / email come from `.env`
 
@@ -63,3 +64,19 @@ To make another admin: open `/admin/`, edit the user, tick "Staff status".
 - Checkout: Cash on Delivery places the order right away. GCash and Bank Transfer open a payment page: the buyer sends the money, enters the reference number and uploads a receipt, then the admin confirms it. Orders cannot be processed until payment is confirmed.
 - Payment proof pictures are saved in `media/payments/`. For a real shop, store them privately.
 - Uploaded pictures are saved in the `media/` folder.
+
+## Sending real emails (Forgot password)
+
+By default the system is in **test mode**: emails are only printed in the terminal. To send real emails with Gmail:
+
+1. In your Google account, turn on **2-Step Verification**.
+2. Go to Google account, Security, **App passwords**, and make one. You get 16 letters.
+3. Open your `.env` file (in the same folder as `manage.py`) and fill in:
+   ```
+   EMAIL_HOST_USER=yourname@gmail.com
+   EMAIL_HOST_PASSWORD=the16letterapppassword
+   ```
+4. Stop the server (Ctrl+C) and run `python manage.py runserver` again.
+5. Test it: `python manage.py test_email yourname@gmail.com`
+
+Never put the `.env` file on GitHub. It is already in `.gitignore`.

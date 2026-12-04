@@ -2,26 +2,26 @@
 {% block manage_title %}Order {{ order.number }}{% endblock %}
 
 {% block manage %}
-<a href="{% url 'manage_orders' %}" class="text-sm font-semibold text-haven-steel hover:underline">← Back to orders</a>
+<a href="{% url 'manage_orders' %}" class="text-sm font-semibold text-[#2f6094] hover:underline">← Back to orders</a>
 <h1 class="mt-2 text-4xl font-bold text-haven-navy">Order {{ order.number }}</h1>
 <p class="text-neutral-600">Placed {{ order.created_at|date:"F j, Y, g:i A" }}</p>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-2">
-  <div class="rounded-2xl border border-haven-navy/30 p-5">
+  <div class="rounded-2xl border border-haven-navy/30 p-5 bg-haven-ice shadow-sm">
     <h2 class="text-xl font-semibold text-haven-navy">Customer</h2>
     <dl class="mt-3 space-y-2">
       <div><dt class="text-sm text-neutral-500">Name</dt><dd class="font-semibold">{{ order.customer_name }}{% if order.user %} <span class="text-sm font-normal text-neutral-500">(account: {{ order.user.get_username }})</span>{% endif %}</dd></div>
-      <div><dt class="text-sm text-neutral-500">Email</dt><dd><a class="text-haven-steel hover:underline" href="mailto:{{ order.email }}">{{ order.email }}</a></dd></div>
-      <div><dt class="text-sm text-neutral-500">Phone</dt><dd><a class="text-haven-steel hover:underline" href="tel:{{ order.phone }}">{{ order.phone }}</a></dd></div>
+      <div><dt class="text-sm text-neutral-500">Email</dt><dd><a class="text-[#2f6094] hover:underline" href="mailto:{{ order.email }}">{{ order.email }}</a></dd></div>
+      <div><dt class="text-sm text-neutral-500">Phone</dt><dd><a class="text-[#2f6094] hover:underline" href="tel:{{ order.phone }}">{{ order.phone }}</a></dd></div>
       <div><dt class="text-sm text-neutral-500">Delivery method</dt><dd class="font-semibold">{{ order.get_delivery_method_display }}</dd></div>
       <div><dt class="text-sm text-neutral-500">{% if order.is_pickup %}Pick up location{% else %}Delivery address{% endif %}</dt><dd class="whitespace-pre-line">{{ order.address }}</dd></div>
       {% if order.notes %}<div><dt class="text-sm text-neutral-500">Notes</dt><dd class="whitespace-pre-line">{{ order.notes }}</dd></div>{% endif %}
     </dl>
   </div>
 
-  <div class="rounded-2xl border border-haven-navy/30 p-5">
+  <div class="rounded-2xl border border-haven-navy/30 p-5 bg-haven-ice shadow-sm">
     <h2 class="text-xl font-semibold text-haven-navy">Order status</h2>
-    <p class="mt-2">Now: <span class="font-bold uppercase text-haven-steel">{{ order.get_status_display }}</span></p>
+    <p class="mt-2">Now: <span class="font-bold uppercase text-[#2f6094]">{{ order.get_status_display }}</span></p>
     {% if order.status == 'cancelled' %}
       <p class="mt-3 text-sm text-neutral-600">This order was cancelled and its items were returned to stock.</p>
       {% if order.cancel_reason %}<p class="mt-2 text-sm"><strong>Reason given:</strong> {{ order.cancel_reason }}</p>{% endif %}
@@ -43,12 +43,12 @@
 </div>
 
 <!-- Payment -->
-<div class="mt-6 rounded-2xl border p-5 {% if order.payment_status == 'submitted' %}border-amber-400 bg-amber-50{% else %}border-haven-navy/30{% endif %}">
+<div class="mt-6 rounded-2xl border p-5 shadow-sm {% if order.payment_status == 'submitted' %}border-amber-400 bg-amber-50{% else %}border-haven-navy/20 bg-haven-ice{% endif %}">
   <h2 class="text-xl font-semibold text-haven-navy">Payment</h2>
   <div class="mt-3 grid gap-6 md:grid-cols-2">
     <dl class="space-y-2">
       <div><dt class="text-sm text-neutral-500">Method</dt><dd class="font-semibold">{{ order.payment_method_text }}</dd></div>
-      <div><dt class="text-sm text-neutral-500">Payment status</dt><dd class="font-bold uppercase text-haven-steel">{{ order.payment_status_text }}</dd></div>
+      <div><dt class="text-sm text-neutral-500">Payment status</dt><dd class="font-bold uppercase text-[#2f6094]">{{ order.payment_status_text }}</dd></div>
       <div><dt class="text-sm text-neutral-500">Amount</dt><dd class="font-semibold">₱{{ order.total|floatformat:"2g" }}</dd></div>
       {% if order.payment_reference %}<div><dt class="text-sm text-neutral-500">Reference number</dt><dd class="font-semibold">{{ order.payment_reference }}</dd></div>{% endif %}
       {% if order.paid_at %}<div><dt class="text-sm text-neutral-500">Confirmed</dt><dd>{{ order.paid_at|date:"M j, Y g:i A" }}</dd></div>{% endif %}
@@ -58,7 +58,7 @@
     {% if order.payment_proof %}
       <div>
         <p class="text-sm text-neutral-500">Proof of payment</p>
-        <a href="{{ order.payment_proof.url }}" target="_blank"><img src="{{ order.payment_proof.url }}" alt="Proof of payment" class="mt-1 max-h-72 rounded-xl border border-haven-navy/30 object-contain"></a>
+        <a href="{{ order.payment_proof.url }}" target="_blank"><img src="{{ order.payment_proof.url }}" alt="Proof of payment" class="mt-1 max-h-72 rounded-xl border border-haven-navy/30 object-contain bg-haven-ice shadow-sm"></a>
         <p class="mt-1 text-xs text-neutral-500">Click the picture to open it full size.</p>
       </div>
     {% endif %}
@@ -102,7 +102,7 @@
   <h2 class="text-xl font-semibold text-haven-navy">Return / refund requests</h2>
   <ul class="mt-4 space-y-4">
     {% for r in order.return_requests.all %}
-      <li class="rounded-xl border border-haven-navy/20 bg-white p-4">
+      <li class="rounded-xl border border-haven-navy/20 bg-haven-ice p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="font-semibold">{{ r.get_kind_display }} · ₱{{ r.refund_amount|floatformat:"2g" }}</p>
           <span class="rounded-full px-3 py-1 text-sm font-semibold
@@ -117,7 +117,7 @@
         <p><strong>Reason:</strong> {{ r.get_reason_display }}</p>
         {% if r.details %}<p class="mt-1 whitespace-pre-line text-neutral-700">{{ r.details }}</p>{% endif %}
         {% if r.photo %}
-          <a href="{{ r.photo.url }}" target="_blank"><img src="{{ r.photo.url }}" alt="Photo from the buyer" class="mt-2 max-h-48 rounded-xl border border-haven-navy/30 object-contain"></a>
+          <a href="{{ r.photo.url }}" target="_blank"><img src="{{ r.photo.url }}" alt="Photo from the buyer" class="mt-2 max-h-48 rounded-xl border border-haven-navy/30 object-contain bg-haven-ice shadow-sm"></a>
         {% endif %}
         {% if r.admin_note %}<p class="mt-2 text-sm"><strong>Your note:</strong> {{ r.admin_note }}</p>{% endif %}
 
@@ -140,7 +140,7 @@
 </div>
 {% endif %}
 
-<div class="mt-6 overflow-x-auto rounded-2xl border border-haven-navy/30">
+<div class="mt-6 overflow-x-auto rounded-2xl border border-haven-navy/30 bg-haven-ice shadow-sm">
   <table class="w-full min-w-[480px] text-left">
     <thead class="bg-haven-navy text-white"><tr><th class="p-3">Item</th><th class="p-3">Price</th><th class="p-3">Qty</th><th class="p-3 text-right">Subtotal</th></tr></thead>
     <tbody class="divide-y divide-haven-navy/15">

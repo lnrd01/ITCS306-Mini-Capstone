@@ -7,13 +7,13 @@
 
 <ul class="mt-6 space-y-4">
   {% for m in contact_messages %}
-    <li class="rounded-2xl border p-5 {% if m.is_read %}border-haven-navy/30{% else %}border-haven-blue bg-haven-sky/10{% endif %}">
+    <li class="rounded-2xl border p-5 shadow-sm {% if m.is_read %}border-haven-navy/20 bg-haven-ice{% else %}border-haven-blue bg-[#dcebfb]{% endif %}">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p class="text-lg font-semibold text-haven-navy">{{ m.name }}
             {% if not m.is_read %}<span class="ml-1 rounded-full bg-red-500 px-2 text-xs font-bold text-white">New</span>{% endif %}</p>
           <p class="text-sm text-neutral-600">
-            <a class="text-haven-steel hover:underline" href="mailto:{{ m.email }}">{{ m.email }}</a>
+            <a class="text-[#2f6094] hover:underline" href="mailto:{{ m.email }}">{{ m.email }}</a>
             {% if m.phone %} · {{ m.phone }}{% endif %} · {{ m.created_at|date:"M j, Y g:i A" }}
           </p>
         </div>

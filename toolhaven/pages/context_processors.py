@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from core.models import ContactMessage, Order
 from utils.cart import Cart
 from utils.content import get_image_url, get_text
@@ -12,6 +14,7 @@ def site(request):
         "site_phone": get_text(request, "contact.phone"),
         "site_email": get_text(request, "contact.email"),
         "cart_count": Cart(request).count(),
+        "email_test_mode": settings.EMAIL_BACKEND.endswith("console.EmailBackend"),
         "new_order_count": 0,
         "unread_message_count": 0,
     }

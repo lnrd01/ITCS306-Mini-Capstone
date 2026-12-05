@@ -14,7 +14,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 
 from core.models import Notification, Order, Product, Profile, ReturnRequest
-from utils.cart import Cart
+from utils.cart import Cart, parse_ids
 from utils.content import get_text
 from utils.orders import cancel_order
 
@@ -78,7 +78,10 @@ def cart(request):
 
 @login_required
 def checkout(request):
-    rows, total = Cart(request).rows()
+    cart = Cart(request)
+    raw = request.GET.get("items")
+    only = parse_ids(raw) if raw is not None else None  # no ?items= means every item
+    rows, total = cart.rows(only=only)
     if not rows:
         return redirect("cart")
     user = request.user
@@ -89,7 +92,17 @@ def checkout(request):
         "phone": profile.phone if profile else "",
         "address": profile.address if profile else "",
     }
-    return render(request, "public/checkout.html", {"rows": rows, "total": total, "initial": initial})
+    return render(
+        request,
+        "public/checkout.html",
+        {
+            "rows": rows,
+            "total": total,
+            "initial": initial,
+            "selected_ids": ",".join(str(r["product"].pk) for r in rows),
+            "others": max(len(cart.data) - len(rows), 0),
+        },
+    )
 
 
 def _customer_order(request, pk):

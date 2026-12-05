@@ -11,7 +11,7 @@ from django.utils.timesince import timesince
 from django.views.decorators.http import require_GET, require_POST
 
 from core.models import ContactMessage, Notification, Order, OrderItem, Product, ReturnRequest
-from utils.cart import Cart
+from utils.cart import Cart, parse_ids
 from utils.content import get_text
 from utils.http import read_json
 from utils.permissions import login_api, staff_api
@@ -193,9 +193,11 @@ def checkout(request):
         address = f"Pick up at our store: {get_text(request, 'contact.address')}"
 
     cart = Cart(request)
-    rows, _ = cart.rows()
+    raw_items = str(data.get("items", "")).strip()
+    only = parse_ids(raw_items) if raw_items else None  # None = every item in the cart
+    rows, _ = cart.rows(only=only)
     if not rows:
-        return _error("Your cart is empty.")
+        return _error("Your cart is empty." if only is None else "The selected items are no longer in your cart.")
 
     with transaction.atomic():
         # Lock the products so two buyers cannot take the same last item.
@@ -237,7 +239,10 @@ def checkout(request):
             product.stock -= row["quantity"]
             product.save(update_fields=["stock"])
 
-    cart.clear()
+    if only is None:
+        cart.clear()
+    else:
+        cart.remove_many([row["product"].pk for row in rows])  # the items you did not select stay
     request.session["last_order_id"] = order.pk
     if order.needs_online_payment:
         return JsonResponse({"ok": True, "redirect": reverse("order_payment", args=[order.pk])})

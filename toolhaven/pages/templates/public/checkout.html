@@ -10,6 +10,7 @@
     <div id="checkout-status" class="mt-4 hidden rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"></div>
 
     <form id="checkout-form" class="mt-6 space-y-4" novalidate>
+      <input type="hidden" name="items" value="{{ selected_ids }}">
       <div>
         <label for="name" class="text-sm font-semibold text-haven-navy">Full name</label>
         <input id="name" name="name" type="text" maxlength="100" value="{{ initial.name }}" autocomplete="name"
@@ -130,6 +131,7 @@
       <span>Total</span><span>₱{{ total|floatformat:"2g" }}</span>
     </div>
 
+    {% if others %}<p class="mt-3 text-sm text-neutral-600">{{ others }} other item{{ others|pluralize }} will stay in your cart.</p>{% endif %}
     <a href="{% url 'cart' %}" class="mt-4 inline-block text-sm font-semibold text-[#2f6094] hover:underline">Edit cart</a>
   </aside>
 </section>

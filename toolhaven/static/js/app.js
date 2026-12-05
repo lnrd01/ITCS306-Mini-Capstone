@@ -39,9 +39,17 @@
   const menuToggle = document.getElementById('menu-toggle');
   const mobileMenu = document.getElementById('mobile-menu');
   if (menuToggle && mobileMenu) {
-    menuToggle.addEventListener('click', () => {
-      const open = mobileMenu.classList.toggle('hidden') === false;
+    const setMenu = (open) => {
+      mobileMenu.classList.toggle('open', open);
       menuToggle.setAttribute('aria-expanded', String(open));
+      menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    };
+    menuToggle.addEventListener('click', () => setMenu(!mobileMenu.classList.contains('open')));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setMenu(false);
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) setMenu(false);
     });
   }
 
@@ -78,6 +86,59 @@
       }
     });
   });
+
+  // Cart page: tick the items you want to check out. Only ticked items are added to the total.
+  const cartList = document.querySelector('[data-cart-list]');
+  if (cartList) {
+    const rows = Array.from(cartList.querySelectorAll('[data-cart-row]'));
+    const boxes = rows.map((row) => row.querySelector('[data-select]'));
+    const selectAll = document.getElementById('select-all');
+    const totalEl = document.getElementById('cart-selected-total');
+    const countEl = document.getElementById('cart-selected-count');
+    const checkout = document.getElementById('checkout-selected');
+    const KEY = 'cartSelected';
+
+    let saved = [];
+    try { saved = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { /* ignore */ }
+    boxes.forEach((box) => { box.checked = saved.includes(box.value); });
+
+    const money = (n) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function update() {
+      let total = 0;
+      const ids = [];
+      boxes.forEach((box, i) => {
+        const on = box.checked;
+        rows[i].classList.toggle('bg-[#dcebfb]', on);
+        if (on) {
+          total += parseFloat(rows[i].dataset.subtotal);
+          ids.push(box.value);
+        }
+      });
+      totalEl.textContent = money(total);
+      countEl.textContent = String(ids.length);
+      selectAll.checked = ids.length === boxes.length && ids.length > 0;
+      selectAll.indeterminate = ids.length > 0 && ids.length < boxes.length;
+      checkout.href = '/checkout/?items=' + ids.join(',');
+      checkout.setAttribute('aria-disabled', String(ids.length === 0));
+      checkout.classList.toggle('opacity-50', ids.length === 0);
+      checkout.classList.toggle('cursor-not-allowed', ids.length === 0);
+      try { sessionStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) { /* ignore */ }
+    }
+
+    boxes.forEach((box) => box.addEventListener('change', update));
+    selectAll.addEventListener('change', () => {
+      boxes.forEach((box) => { box.checked = selectAll.checked; });
+      update();
+    });
+    checkout.addEventListener('click', (event) => {
+      if (checkout.getAttribute('aria-disabled') === 'true') {
+        event.preventDefault();
+        toast('Tick at least one item to check out.', true);
+      }
+    });
+    update();
+  }
 
   // Contact form
   const form = document.getElementById('contact-form');

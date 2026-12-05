@@ -6,9 +6,19 @@
   <h1 class="text-5xl font-bold text-haven-navy">Your cart</h1>
 
   {% if rows %}
-    <ul class="mt-8 divide-y divide-haven-navy/20 rounded-2xl border border-haven-navy/30 bg-haven-ice shadow-sm">
+    <!-- Select all -->
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-haven-navy/30 bg-haven-ice px-5 py-3 shadow-sm">
+      <label class="flex cursor-pointer items-center gap-3 font-semibold text-haven-navy">
+        <input id="select-all" type="checkbox" class="h-5 w-5 cursor-pointer accent-haven-navy">
+        Select all ({{ rows|length }})
+      </label>
+      <p class="text-sm text-neutral-600">Click the items you want to check out.</p>
+    </div>
+
+    <ul data-cart-list class="mt-4 divide-y divide-haven-navy/20 overflow-hidden rounded-2xl border border-haven-navy/30 bg-haven-ice shadow-sm">
       {% for row in rows %}
-        <li class="flex flex-wrap items-center gap-4 p-5" data-cart-row data-product-id="{{ row.product.pk }}" data-quantity="{{ row.quantity }}">
+        <li class="flex flex-wrap items-center gap-4 p-5 transition-colors duration-200" data-cart-row data-product-id="{{ row.product.pk }}" data-quantity="{{ row.quantity }}" data-subtotal="{{ row.subtotal|stringformat:'s' }}">
+          <input type="checkbox" data-select value="{{ row.product.pk }}" aria-label="Select {{ row.product.name }}" class="h-5 w-5 shrink-0 cursor-pointer accent-haven-navy">
           <div class="min-w-0 flex-1">
             <p class="text-xl font-semibold text-haven-navy">{{ row.product.name }}</p>
             <p class="text-neutral-600">₱{{ row.product.price|floatformat:"2g" }} each</p>
@@ -24,13 +34,14 @@
       {% endfor %}
     </ul>
 
-    <div class="mt-6 flex items-center justify-between rounded-2xl bg-haven-navy px-6 py-5 text-white">
-      <span class="text-xl">Total</span>
-      <span class="text-3xl font-bold">₱{{ total|floatformat:"2g" }}</span>
+    <!-- Total of the ticked items only -->
+    <div class="mt-6 flex items-center justify-between gap-4 rounded-2xl bg-haven-navy px-6 py-5 text-white" aria-live="polite">
+      <span class="text-xl">Total <span class="text-base text-haven-mist">(<span id="cart-selected-count">0</span> selected)</span></span>
+      <span id="cart-selected-total" class="text-3xl font-bold">₱0.00</span>
     </div>
     <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
       <a href="{% url 'products' %}" class="font-semibold text-[#2f6094] hover:underline">Keep shopping</a>
-      <a href="{% url 'checkout' %}" class="rounded-lg bg-haven-blue px-10 py-3 text-xl font-semibold text-white hover:bg-haven-steel">Checkout</a>
+      <a id="checkout-selected" href="{% url 'checkout' %}" class="rounded-lg bg-haven-blue px-10 py-3 text-xl font-semibold text-white transition hover:bg-haven-steel">Checkout</a>
     </div>
   {% else %}
     <p class="mt-8 text-lg text-neutral-600">Your cart is empty.</p>

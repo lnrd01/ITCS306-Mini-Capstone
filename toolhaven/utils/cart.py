@@ -5,6 +5,16 @@ from core.models import Product
 SESSION_KEY = "cart"
 
 
+def parse_ids(raw):
+    """'3,5,x' -> [3, 5]. Anything that is not a whole number is ignored."""
+    ids = []
+    for part in str(raw or "").split(","):
+        part = part.strip()
+        if part.isdigit():
+            ids.append(int(part))
+    return ids
+
+
 class Cart:
     """Session-based shopping cart: {product_id: quantity}."""
 
@@ -33,9 +43,16 @@ class Cart:
     def count(self):
         return sum(self.data.values())
 
-    def rows(self):
-        """Return (rows, total) where each row has product, quantity, subtotal."""
-        products = Product.objects.filter(pk__in=self.data.keys(), is_active=True)
+    def rows(self, only=None):
+        """Return (rows, total) where each row has product, quantity, subtotal.
+
+        Pass `only` (a list of product ids) to look at just those items in the cart.
+        """
+        keys = list(self.data.keys())
+        if only is not None:
+            wanted = {str(i) for i in only}
+            keys = [k for k in keys if k in wanted]
+        products = Product.objects.filter(pk__in=keys, is_active=True)
         rows = []
         total = Decimal("0")
         for product in products:
@@ -44,6 +61,11 @@ class Cart:
             total += subtotal
             rows.append({"product": product, "quantity": quantity, "subtotal": subtotal})
         return rows, total
+
+    def remove_many(self, product_ids):
+        for pid in product_ids:
+            self.data.pop(str(pid), None)
+        self._save()
 
     def clear(self):
         self.data = {}
